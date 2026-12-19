@@ -1,4 +1,7 @@
 [
+  {"id":"clock.start","expect":"First contact starts only the opponent.","requires":["jvm"]},
+  {"id":"clock.fischer","expect":"Both first moves include the Fischer increment, then one per move.","requires":["jvm"]},
+  {"id":"clock.pause","expect":"Pause freezes the turn without awarding time.","requires":["jvm"]},
   {"id":"app.icon","expect":"The adaptive icon uses the framed ChessClock face and a separate matching frameless monochrome layer.","requires":["jvm"]},
   {"id":"app.bootstrap","expect":"ChessClock uses dev.dkarski.chessclock with separate debug and test packages.","requires":["jvm"]},
   {"id":"app.catalog","expect":"The catalog exposes ChessClock project checks by stable ID.","requires":["jvm"]},
