@@ -13,10 +13,17 @@ This lists expected checks. Execution evidence is separate.
 | board.play | Start, pass, pause and resume on the board. | jvm | BoardTest.play |
 | board.reset | Confirmed reset returns to readiness with the selected preset. | jvm | InterruptionTest.resetRestoresPreset |
 | board.time | Round positive fractions up and restore the selected time. | jvm | BoardTest.rounding |
+| clock.boundary | Resolve period changes before simultaneous input and preserve elapsed time across periods. | jvm | RulesTest.exactContactAndLateRefresh |
 | clock.contacts | Only independent presses on the active clock switch turns. | jvm | ContactTest.independent |
 | clock.deadline | Contact time determines expiration even after a late refresh. | jvm | ContactTest.delayed |
+| clock.delay | Each move consumes its own delay before charging main time. | jvm | RulesTest.delayPerTurn |
+| clock.delaypause | Pausing preserves unused delay even with little main time left. | jvm | RulesTest.pauseWithinDelay |
 | clock.fischer | Both first moves include the Fischer increment, then one per move. | jvm | ClockTest.increment |
+| clock.moves | Each player keeps unused time across individual move thresholds. | jvm | RulesTest.independentThresholds |
 | clock.pause | Pause freezes the turn without awarding time. | jvm | ClockTest.interruption |
+| clock.period | At intermediate timeout both players receive their next allocation without changing turns. | jvm | RulesTest.carryBothSides |
+| clock.sides | Players have independent time and delay grants. | jvm | RulesTest.separateGrants |
+| clock.stagebonus | The next move gets the new increment once. | jvm | RulesTest.nextMoveBonus |
 | clock.start | First contact starts only the opponent. | jvm | ClockTest.start |
 | clock.tie | Equal timestamps form one decision. | jvm | ContactTest.simultaneous |
 | language.search | Clear resets the filter. Back closes search. Selecting a result returns to Settings and clears search for the next visit. | system | search |

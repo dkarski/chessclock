@@ -2,47 +2,139 @@ package dev.dkarski.chessclock
 
 enum class Phase { Ready, Running, Paused, End }
 
-data class Clock(
-    val minutes: Int = 5, val bonus: Int = 0,
-    val times: List<Long> = List(2) { minutes * 60000L + bonus * 1000L },
-    val phase: Phase = Phase.Ready, val side: Int = -1,
-    val since: Long = 0
-) {
-    fun remaining(i: Int, now: Long) =
-        if (phase == Phase.Running && i == side)
-            (times[i] - (now - since).coerceAtLeast(0)).coerceAtLeast(0)
-        else times[i]
+enum class Transition { Moves, Time }
 
-    private fun settled(now: Long, add: Long = 0): Clock {
-        val left = remaining(side, now)
-        val expired = left == 0L
-        return copy(times = times.mapIndexed { i, t ->
-            if (i != side) t else if (expired) 0L else left + add
-        }, phase = if (expired) Phase.End else Phase.Paused, since = now)
+enum class Mode { Fischer, Bronstein, SimpleDelay }
+
+data class Allocation(val minutes: Int, val seconds: Int = 0) {
+    val base get() = minutes * 60000L
+    val extra get() = seconds * 1000L
+    fun increment(mode: Mode) = if (mode == Mode.Fischer) extra else 0L
+    fun delay(mode: Mode) = extra - increment(mode)
+}
+
+data class Stage(
+    val first: Allocation,
+    val second: Allocation = first,
+    val moves: Int? = null
+) {
+    operator fun get(side: Int) = if (side == 0) first else second
+}
+
+data class Clock(
+    val stages: List<Stage>,
+    val mode: Mode = Mode.Fischer,
+    val times: List<Long> = List(2) {
+        val grant = stages.first()[it]
+        grant.base + grant.increment(mode)
+    },
+    val phase: Phase = Phase.Ready,
+    val side: Int = -1,
+    val since: Long = 0,
+    val delay: Long = 0,
+    val periods: List<Int> = listOf(0, 0),
+    val moves: List<Int> = listOf(0, 0),
+    val transition: Transition = Transition.Moves
+) {
+    constructor(minutes: Int = 5, bonus: Int = 0, mode: Mode = Mode.Fischer) :
+        this(listOf(Stage(Allocation(minutes, bonus))), mode)
+
+    // Single-stage preset saved by the board.
+    constructor(minutes: Int, bonus: Int, times: List<Long>, phase: Phase, side: Int) :
+        this(listOf(Stage(Allocation(minutes, bonus))), Mode.Fischer, times, phase, side)
+
+    val minutes get() = stages.first().first.minutes
+    val bonus get() = stages.first().first.seconds
+
+    fun delayRemaining(now: Long) =
+        if (phase == Phase.Running) (delay - (now - since).coerceAtLeast(0)).coerceAtLeast(0)
+        else delay
+
+    // Carry elapsed time through every crossed period. A period is not a new move.
+    private fun throughPeriods(now: Long): Clock {
+        if (phase != Phase.Running || transition != Transition.Time) return this
+        var current = this
+        while (current.periods[side] < stages.lastIndex) {
+            val duration = current.delay + current.times[side]
+            if (now - current.since < duration) break
+            val index = current.periods[side] + 1
+            current = current.copy(
+                since = current.since + duration,
+                delay = 0,
+                periods = listOf(index, index),
+                times = List(2) { i ->
+                    val carry = if (i == side) 0L else current.times[i]
+                    carry + stages[index][i].base
+                }
+            )
+        }
+        return current
+    }
+
+    private fun activeTime(now: Long): Long {
+        val elapsed = (now - since).coerceAtLeast(0)
+        return (times[side] - (elapsed - delay).coerceAtLeast(0)).coerceAtLeast(0)
+    }
+
+    fun remaining(i: Int, now: Long): Long {
+        val current = throughPeriods(now)
+        return if (phase == Phase.Running && i == side) current.activeTime(now) else current.times[i]
+    }
+
+    /** Project from the original anchor so queued input can still precede a displayed deadline. */
+    fun at(now: Long): Clock {
+        val current = throughPeriods(now)
+        return if (phase == Phase.Running && current.activeTime(now) == 0L) current.settled(now)
+        else current
+    }
+
+    private fun settled(now: Long): Clock {
+        val left = activeTime(now)
+        return copy(
+            times = times.mapIndexed { i, t -> if (i == side) left else t },
+            phase = if (left == 0L) Phase.End else Phase.Paused,
+            since = now, delay = delayRemaining(now)
+        )
     }
 
     fun pause(now: Long) =
-        if (phase == Phase.Running && now >= since) settled(now) else this
+        if (phase == Phase.Running && now >= since) throughPeriods(now).settled(now) else this
 
     fun resume(now: Long) =
         if (phase == Phase.Paused && now >= since) copy(phase = Phase.Running, since = now) else this
+
+    private fun completedMove(): Clock {
+        if (phase == Phase.End) return this
+        val index = periods[side]
+        val count = moves[side] + 1
+        val advance = transition == Transition.Moves && index < stages.lastIndex &&
+            count == stages.take(index + 1).sumOf { requireNotNull(it.moves) }
+        val target = if (advance) index + 1 else index
+        val grant = stages[target][side]
+        val credit = grant.increment(mode) + if (advance) grant.base else 0L
+        return copy(
+            times = times.mapIndexed { i, t -> if (i == side) t + credit else t },
+            periods = periods.mapIndexed { i, n -> if (i == side) target else n },
+            moves = moves.mapIndexed { i, n -> if (i == side) count else n }
+        )
+    }
 
     fun press(i: Int, now: Long): Clock {
         if (now < since || i !in 0..1) return this
         val next = when {
             phase == Phase.Ready -> this
             phase != Phase.Running -> return this
-            i != side -> return if (remaining(side, now) == 0L) settled(now) else this
-            else -> settled(now, bonus * 1000L)
+            i != side -> return at(now)
+            else -> pause(now).completedMove()
         }
         if (next.phase == Phase.End) return next
-        return next.copy(side = 1-i, phase = Phase.Running, since = now)
+        val opponent = 1 - i
+        return next.copy(
+            delay = stages[next.periods[opponent]][opponent].delay(mode),
+            side = opponent, phase = Phase.Running, since = now
+        )
     }
 }
-
-/** Rendering a deadline must not discard the anchor for queued input. */
-fun Clock.at(now: Long): Clock =
-    if (phase == Phase.Running && remaining(side, now) == 0L) pause(now) else this
 
 /** Android reports contacts separately, even within one millisecond. */
 data class Match(
@@ -67,4 +159,4 @@ data class Match(
 fun Match.interrupt(time: Long): Match =
     if (clock.phase == Phase.Running) Match(clock.pause(time)) else this
 
-fun Match.resetConfirmed(): Match = Match(Clock(clock.minutes, clock.bonus))
+fun Match.resetConfirmed(): Match = Match(Clock(clock.stages, clock.mode, transition = clock.transition))

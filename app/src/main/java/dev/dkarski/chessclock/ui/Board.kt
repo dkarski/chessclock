@@ -35,7 +35,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mudita.mmd.components.text.TextMMD
 import dev.dkarski.chessclock.Clock
-import dev.dkarski.chessclock.at
 import dev.dkarski.chessclock.Match
 import dev.dkarski.chessclock.Phase
 import dev.dkarski.chessclock.R
