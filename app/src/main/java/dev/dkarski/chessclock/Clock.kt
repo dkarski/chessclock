@@ -1,5 +1,7 @@
 package dev.dkarski.chessclock
 
+enum class Warning(val ms: Long) { Off(0), Five(5000), Ten(10000), Thirty(30000), Minute(60000) }
+
 enum class Phase { Ready, Running, Paused, End }
 
 enum class Transition { Moves, Time }
@@ -34,14 +36,14 @@ data class Clock(
     val delay: Long = 0,
     val periods: List<Int> = listOf(0, 0),
     val moves: List<Int> = listOf(0, 0),
-    val transition: Transition = Transition.Moves
+    val transition: Transition = Transition.Moves,
+    val warning: Warning = Warning.Off,
+    val warned: Set<Int> = emptySet(),
+    // Start of each turn, including the current one. Entries never nest.
+    val history: List<Clock> = emptyList()
 ) {
     constructor(minutes: Int = 5, bonus: Int = 0, mode: Mode = Mode.Fischer) :
         this(listOf(Stage(Allocation(minutes, bonus))), mode)
-
-    // Single-stage preset saved by the board.
-    constructor(minutes: Int, bonus: Int, times: List<Long>, phase: Phase, side: Int) :
-        this(listOf(Stage(Allocation(minutes, bonus))), Mode.Fischer, times, phase, side)
 
     val minutes get() = stages.first().first.minutes
     val bonus get() = stages.first().first.seconds
@@ -50,15 +52,28 @@ data class Clock(
         if (phase == Phase.Running) (delay - (now - since).coerceAtLeast(0)).coerceAtLeast(0)
         else delay
 
+    fun withWarning(value: Warning) =
+        if (phase == Phase.Ready || phase == Phase.Paused) copy(warning = value) else this
+
+    // A newly added side is the logical warning event. Never replay it on resume.
+    private fun crossing(now: Long): Clock {
+        val threshold = warning.ms
+        if (phase != Phase.Running || threshold == 0L || side in warned) return this
+        val initial = stages.first()[side]
+        if (initial.base + initial.increment(mode) <= threshold) return this
+        return if (times[side] > threshold && activeTime(now) <= threshold)
+            copy(warned = warned + side) else this
+    }
+
     // Carry elapsed time through every crossed period. A period is not a new move.
     private fun throughPeriods(now: Long): Clock {
-        if (phase != Phase.Running || transition != Transition.Time) return this
+        if (phase != Phase.Running || transition != Transition.Time) return crossing(now)
         var current = this
         while (current.periods[side] < stages.lastIndex) {
             val duration = current.delay + current.times[side]
             if (now - current.since < duration) break
             val index = current.periods[side] + 1
-            current = current.copy(
+            current = current.crossing(now).copy(
                 since = current.since + duration,
                 delay = 0,
                 periods = listOf(index, index),
@@ -68,7 +83,7 @@ data class Clock(
                 }
             )
         }
-        return current
+        return current.crossing(now)
     }
 
     private fun activeTime(now: Long): Long {
@@ -129,10 +144,20 @@ data class Clock(
         }
         if (next.phase == Phase.End) return next
         val opponent = 1 - i
-        return next.copy(
+        val start = next.copy(history = emptyList(),
             delay = stages[next.periods[opponent]][opponent].delay(mode),
             side = opponent, phase = Phase.Running, since = now
         )
+        return start.copy(history = history + start)
+    }
+
+    val canUndo get() = phase == Phase.Paused && history.size >= 2
+
+    fun undo(): Clock {
+        if (!canUndo) return this
+        val retained = history.dropLast(1)
+        return retained.last().copy(phase = Phase.Paused, since = since,
+            warning = warning, history = retained)
     }
 }
 
@@ -159,4 +184,4 @@ data class Match(
 fun Match.interrupt(time: Long): Match =
     if (clock.phase == Phase.Running) Match(clock.pause(time)) else this
 
-fun Match.resetConfirmed(): Match = Match(Clock(clock.stages, clock.mode, transition = clock.transition))
+fun Match.resetConfirmed(): Match = Match(Clock(clock.stages, clock.mode, transition = clock.transition, warning = clock.warning))

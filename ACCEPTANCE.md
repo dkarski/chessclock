@@ -19,16 +19,24 @@ This lists expected checks. Execution evidence is separate.
 | clock.delay | Each move consumes its own delay before charging main time. | jvm | RulesTest.delayPerTurn |
 | clock.delaypause | Pausing preserves unused delay even with little main time left. | jvm | RulesTest.pauseWithinDelay |
 | clock.fischer | Both first moves include the Fischer increment, then one per move. | jvm | ClockTest.increment |
+| clock.history | History stops at move one and discards replaced moves and reset games. | jvm | HistoryTest.branchAndReset |
 | clock.moves | Each player keeps unused time across individual move thresholds. | jvm | RulesTest.independentThresholds |
 | clock.pause | Pause freezes the turn without awarding time. | jvm | ClockTest.interruption |
 | clock.period | At intermediate timeout both players receive their next allocation without changing turns. | jvm | RulesTest.carryBothSides |
 | clock.sides | Players have independent time and delay grants. | jvm | RulesTest.separateGrants |
 | clock.stagebonus | The next move gets the new increment once. | jvm | RulesTest.nextMoveBonus |
 | clock.start | First contact starts only the opponent. | jvm | ClockTest.start |
+| clock.threshold | Changing a paused threshold never retroactively warns or rearms a spent warning. | jvm | WarningTest.pausedChangeAndIncrement |
 | clock.tie | Equal timestamps form one decision. | jvm | ContactTest.simultaneous |
+| clock.undo | Paused undo restores both players and warning eligibility before the last move. | jvm | HistoryTest.rewindAcrossStage |
+| clock.warning | Each eligible side warns once on a downward crossing. | jvm | WarningTest.independentCrossings |
 | language.search | Clear resets the filter. Back closes search. Selecting a result returns to Settings and clears search for the next visit. | system | search |
 | navigation.home | Back from Settings returns home. Back from home leaves the app. | jvm | NavigationTest.home leaves the app and settings returns home |
 | navigation.settings | Back from Language and About returns to Settings. | jvm | NavigationTest.settings screens return to settings |
 | navigation.settings | Back from Language and About returns to Settings. | system | smoke |
+| session.clear | Reset, replacement and undo cannot resurrect discarded moves. | jvm | SessionTest.replaceAndClear |
+| session.crash | Only a complete committed checkpoint can be restored after interruption. | jvm | SessionTest.checkpointCost |
+| session.crash | Only a complete committed checkpoint can be restored after interruption. | jvm | SessionTest.interruptedAndCorrupted |
+| session.restore | Restart restores a paused match including history and warning state without offline time. | jvm | SessionTest.restartedBeforePreviousUptime |
 | settings.readability | Settings labels are legible in every theme offered by the app on the target panel. | manual | human review |
 | support.qr | The support QR code decodes to the configured URL. | jvm | SupportQrTest.QR decodes to the exact configured URL |

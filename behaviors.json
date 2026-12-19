@@ -1,4 +1,11 @@
 [
+  {"id":"session.restore","expect":"Restart restores a paused match including history and warning state without offline time.","requires":["jvm"]},
+  {"id":"session.crash","expect":"Only a complete committed checkpoint can be restored after interruption.","requires":["jvm"]},
+  {"id":"session.clear","expect":"Reset, replacement and undo cannot resurrect discarded moves.","requires":["jvm"]},
+  {"id":"clock.undo","expect":"Paused undo restores both players and warning eligibility before the last move.","requires":["jvm"]},
+  {"id":"clock.history","expect":"History stops at move one and discards replaced moves and reset games.","requires":["jvm"]},
+  {"id":"clock.warning","expect":"Each eligible side warns once on a downward crossing.","requires":["jvm"]},
+  {"id":"clock.threshold","expect":"Changing a paused threshold never retroactively warns or rearms a spent warning.","requires":["jvm"]},
   {"id":"clock.period","expect":"At intermediate timeout both players receive their next allocation without changing turns.","requires":["jvm"]},
   {"id":"clock.boundary","expect":"Resolve period changes before simultaneous input and preserve elapsed time across periods.","requires":["jvm"]},
   {"id":"clock.moves","expect":"Each player keeps unused time across individual move thresholds.","requires":["jvm"]},

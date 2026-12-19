@@ -71,15 +71,18 @@ private fun PlayingWindow(running: Boolean) {
 }
 
 @Composable
-internal fun Board(state: MutableState<Match>, settings: () -> Unit) {
+internal fun Board(state: MutableState<Match>, settings: () -> Unit, session: Session? = null) {
     val match = state.value
-    fun update(value: Match) { state.value = value }
+    fun update(value: Match) { session?.update(value) ?: run { state.value = value } }
     val anchor = match.clock
     var now by remember(anchor) { mutableLongStateOf(uptimeMillis()) }
     LaunchedEffect(anchor) {
+        var firstTick = true
         while (anchor.phase == Phase.Running) {
             now = uptimeMillis()
             val left = anchor.remaining(anchor.side, now)
+            if (!firstTick || left == 0L) session?.checkpoint(anchor, now)
+            firstTick = false
             if (left == 0L) break
             delay((left - 1) % 1000 + 1)
         }
@@ -88,7 +91,7 @@ internal fun Board(state: MutableState<Match>, settings: () -> Unit) {
     val running = clock.phase == Phase.Running
     PlayingWindow(running)
     val owner = LocalContext.current as? LifecycleOwner
-    fun interrupt() { state.value = state.value.interrupt(uptimeMillis()) }
+    fun interrupt() { update(state.value.interrupt(uptimeMillis())) }
     DisposableEffect(owner, state) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE) interrupt()

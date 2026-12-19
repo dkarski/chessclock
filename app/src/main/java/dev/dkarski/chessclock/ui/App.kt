@@ -19,10 +19,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import dev.dkarski.chessclock.AppConfig
 import dev.dkarski.chessclock.R
-import dev.dkarski.chessclock.Match
-import dev.dkarski.chessclock.Clock
-import dev.dkarski.chessclock.Phase
-import androidx.compose.runtime.saveable.listSaver
 import dev.dkarski.chessclock.data.AppLanguages
 import dev.dkarski.chessclock.ui.components.SecondaryLayout
 
@@ -48,16 +44,7 @@ fun App(
     settingsBottomAction: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val match = rememberSaveable(stateSaver = listSaver<Match, Any>(
-        save = {
-            val c = it.clock.pause(android.os.SystemClock.uptimeMillis())
-            listOf(c.minutes, c.bonus, c.times[0], c.times[1], c.phase.name, c.side)
-        },
-        restore = {
-            Match(Clock(it[0] as Int, it[1] as Int, listOf(it[2] as Long, it[3] as Long),
-                Phase.valueOf(it[4] as String), it[5] as Int))
-        }
-    )) { mutableStateOf(Match()) }
+    val session = rememberSession() ?: return
     var screen by rememberSaveable { mutableStateOf(Screen.Home) }
     val screenStates = rememberSaveableStateHolder()
     val back: () -> Unit = { screen.parent()?.let { screen = it } }
@@ -76,7 +63,7 @@ fun App(
     Surface(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), color = MaterialTheme.colorScheme.background) {
         screenStates.SaveableStateProvider(screen.name) {
             when (screen) {
-                Screen.Home -> Board(match, { screen = Screen.Settings })
+                Screen.Home -> Board(session.state, { screen = Screen.Settings }, session)
                 Screen.Settings -> SecondaryLayout(stringResource(R.string.settings_title), back) { padding ->
                     SettingsScreen(
                         vibration = vibration,
