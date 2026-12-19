@@ -1,4 +1,7 @@
 [
+  {"id":"board.play","expect":"Start, pass, pause and resume on the board.","requires":["jvm"]},
+  {"id":"board.time","expect":"Round positive fractions up and restore the selected time.","requires":["jvm"]},
+  {"id":"board.input","expect":"Only new pointer contacts trigger a move.","requires":["jvm"]},
   {"id":"clock.deadline","expect":"Contact time determines expiration even after a late refresh.","requires":["jvm"]},
   {"id":"clock.contacts","expect":"Only independent presses on the active clock switch turns.","requires":["jvm"]},
   {"id":"clock.tie","expect":"Equal timestamps form one decision.","requires":["jvm"]},

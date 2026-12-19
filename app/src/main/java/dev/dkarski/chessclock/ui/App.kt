@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import dev.dkarski.chessclock.AppConfig
 import dev.dkarski.chessclock.R
+import dev.dkarski.chessclock.Match
 import dev.dkarski.chessclock.data.AppLanguages
 import dev.dkarski.chessclock.ui.components.SecondaryLayout
 
@@ -40,11 +41,11 @@ fun App(
     onLanguageChange: (String?) -> Unit,
     vibration: Boolean,
     onVibrationChange: (Boolean) -> Unit,
-    homeContent: @Composable () -> Unit = {},
     appSettings: (@Composable () -> Unit)? = null,
     settingsBottomAction: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
+    val match = remember { mutableStateOf(Match()) }
     var screen by rememberSaveable { mutableStateOf(Screen.Home) }
     val screenStates = rememberSaveableStateHolder()
     val back: () -> Unit = { screen.parent()?.let { screen = it } }
@@ -63,7 +64,7 @@ fun App(
     Surface(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), color = MaterialTheme.colorScheme.background) {
         screenStates.SaveableStateProvider(screen.name) {
             when (screen) {
-                Screen.Home -> HomeScreen(onSettings = { screen = Screen.Settings }, content = homeContent)
+                Screen.Home -> Board(match, { screen = Screen.Settings })
                 Screen.Settings -> SecondaryLayout(stringResource(R.string.settings_title), back) { padding ->
                     SettingsScreen(
                         vibration = vibration,

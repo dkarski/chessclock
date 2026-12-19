@@ -1,0 +1,186 @@
+package dev.dkarski.chessclock.ui
+
+import android.app.Activity
+import android.os.SystemClock.uptimeMillis
+import android.view.WindowInsets
+import android.view.WindowInsetsController
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.*
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.mudita.mmd.components.text.TextMMD
+import dev.dkarski.chessclock.Clock
+import dev.dkarski.chessclock.at
+import dev.dkarski.chessclock.Match
+import dev.dkarski.chessclock.Phase
+import dev.dkarski.chessclock.R
+import dev.dkarski.chessclock.ui.theme.AppTheme
+import kotlinx.coroutines.delay
+
+internal fun displayTime(ms: Long): String {
+    val seconds = (ms + 999) / 1000
+    return "${seconds / 60}:" + (seconds % 60).toString().padStart(2, '0')
+}
+
+internal fun isContact(wasDown: Boolean, pressed: Boolean) = !wasDown && pressed
+
+@Composable
+private fun PlayingWindow(running: Boolean) {
+    val window = (LocalContext.current as? Activity)?.window
+    val view = LocalView.current
+    DisposableEffect(running, window, view) {
+        val bars = window?.insetsController
+        val old = bars?.systemBarsBehavior
+        if (running) {
+            view.keepScreenOn = true
+            bars?.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            bars?.hide(WindowInsets.Type.systemBars())
+        }
+        onDispose {
+            if (running) {
+                view.keepScreenOn = false
+                bars?.show(WindowInsets.Type.systemBars())
+                if (old != null) bars.systemBarsBehavior = old
+            }
+        }
+    }
+}
+
+@Composable
+internal fun Board(state: MutableState<Match>, settings: () -> Unit) {
+    val match = state.value
+    fun update(value: Match) { state.value = value }
+    val anchor = match.clock
+    var now by remember(anchor) { mutableLongStateOf(uptimeMillis()) }
+    LaunchedEffect(anchor) {
+        while (anchor.phase == Phase.Running) {
+            now = uptimeMillis()
+            val left = anchor.remaining(anchor.side, now)
+            if (left == 0L) break
+            delay((left - 1) % 1000 + 1)
+        }
+    }
+    val clock = anchor.at(now)
+    val running = clock.phase == Phase.Running
+    PlayingWindow(running)
+    var choosing by remember { mutableStateOf(false) }
+    BackHandler(choosing) { choosing = false }
+    if (choosing) {
+        Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.Center) {
+            TextMMD(stringResource(R.string.clock_control), fontSize = 24.sp)
+            for (preset in listOf(Clock(), Clock(3, 2))) {
+                com.mudita.mmd.components.buttons.ButtonMMD(
+                    onClick = { update(Match(preset)); choosing = false },
+                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp).height(64.dp)
+                ) { TextMMD("${preset.minutes}+${preset.bonus}") }
+            }
+        }
+        return
+    }
+
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color.White), contentAlignment = Alignment.Center) {
+        val bar = maxOf(54.dp, maxWidth * .17f)
+        Column {
+            for (i in 0..1) {
+                Face(clock, now, i, Modifier.weight(1f).fillMaxWidth()) { time ->
+                    update(state.value.down(i, time))
+                }
+            }
+        }
+        if (running) {
+            Spacer(Modifier.fillMaxWidth().height(2.dp).background(Color.Black))
+            Control(R.drawable.clock_pause, R.string.clock_pause,
+                Modifier.size(bar * .9f).background(Color.White, CircleShape).border(2.dp, Color.Black, CircleShape)) {
+                update(Match(anchor.pause(uptimeMillis())))
+            }
+        } else {
+            Row(Modifier.fillMaxWidth().height(bar).background(Color.White).border(2.dp, Color.Black),
+                verticalAlignment = Alignment.CenterVertically) {
+                val slot = Modifier.width(this@BoxWithConstraints.maxWidth * .24f).fillMaxHeight()
+                if (clock.phase == Phase.End) {
+                    Control(R.drawable.clock_reset, R.string.clock_new, slot) {
+                        update(Match(Clock(clock.minutes, clock.bonus)))
+                    }
+                } else Spacer(slot)
+                val center = Modifier.weight(1f).fillMaxHeight()
+                if (clock.phase == Phase.Paused) {
+                    Control(R.drawable.clock_play, R.string.clock_resume, center) {
+                        update(Match(clock.resume(uptimeMillis())))
+                    }
+                } else {
+                    Box(center.action { choosing = true }, contentAlignment = Alignment.Center) {
+                        TextMMD("${clock.minutes}+${clock.bonus}", fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Control(R.drawable.ic_settings, R.string.settings_title, slot, settings)
+            }
+        }
+    }
+}
+
+private fun Modifier.action(click: () -> Unit) =
+    clickable(interactionSource = null, indication = null, role = Role.Button, onClick = click)
+
+@Composable
+private fun Control(icon: Int, label: Int, modifier: Modifier, click: () -> Unit) {
+    Box(modifier.action(click), contentAlignment = Alignment.Center) {
+        Icon(painterResource(icon), stringResource(label), Modifier.size(28.dp), tint = Color.Black)
+    }
+}
+
+@Composable
+private fun Face(clock: Clock, now: Long, i: Int, modifier: Modifier, press: (Long) -> Unit) {
+    val active = clock.side == i
+    val ink = if (active) Color.White else Color.Black
+    val label = stringResource(if (i == 0) R.string.clock_top else R.string.clock_bottom)
+    val time = displayTime(clock.remaining(i, now))
+    val flagged = active && clock.phase == Phase.End
+    val expired = stringResource(R.string.clock_expired)
+    val latest by rememberUpdatedState(press)
+    val face = modifier.rotate(if (i == 0) 180f else 0f)
+        .background(if (active) Color.Black else Color.White)
+        .pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) {
+                    for (change in awaitPointerEvent().changes) {
+                        if (isContact(change.previousPressed, change.pressed)) latest(change.uptimeMillis)
+                    }
+                }
+            }
+        }.clearAndSetSemantics {
+            contentDescription = "$label $time" + if (flagged) " $expired" else ""
+            if (clock.phase == Phase.Ready || (active && clock.phase == Phase.Running)) {
+                role = Role.Button
+                onClick { latest(uptimeMillis()); true }
+            }
+        }
+    BoxWithConstraints(face, contentAlignment = Alignment.Center) {
+        val size = minOf(maxWidth * .365f, maxHeight * .54f)
+        val font = with(androidx.compose.ui.platform.LocalDensity.current) { size.toSp() }
+        androidx.compose.material3.Text(time, color = ink, fontFamily = FontFamily.Monospace,
+            fontWeight = FontWeight.Bold, fontSize = font, lineHeight = font, maxLines = 1)
+        if (flagged) TextMMD("⚑", color = ink, fontSize = 24.sp,
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 29.dp))
+    }
+}
+
+@Preview(widthDp = 360, heightDp = 600)
+@Composable
+private fun BoardPreview() = AppTheme { Board(remember { mutableStateOf(Match()) }, {}) }

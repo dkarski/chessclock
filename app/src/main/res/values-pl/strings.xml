@@ -41,4 +41,11 @@
     <string name="privacy_data">Ustawienia są zapisane tylko w tym telefonie i znikają po odinstalowaniu aplikacji. Nic nie jest zbierane, wysyłane ani udostępniane innym.</string>
     <string name="about_legal">Informacje prawne</string>
     <string name="legal_notes">%1$s to niezależna aplikacja. Nie zawiera cudzych znaków towarowych.</string>
+    <string name="clock_pause">Pauza</string>
+    <string name="clock_resume">Wznów</string>
+    <string name="clock_new">Nowa partia</string>
+    <string name="clock_top">Górny zegar</string>
+    <string name="clock_bottom">Dolny zegar</string>
+    <string name="clock_expired">Koniec czasu</string>
+    <string name="clock_control">Kontrola czasu</string>
 </resources>

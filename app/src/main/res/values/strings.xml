@@ -43,4 +43,11 @@
     <string name="privacy_data">Your settings are stored only on this phone and are deleted when you uninstall the app. Nothing is collected, sent anywhere or shared with third parties.</string>
     <string name="about_legal">Legal notes</string>
     <string name="legal_notes">%1$s is an independent app. It contains no third-party trademarks.</string>
+    <string name="clock_pause">Pause</string>
+    <string name="clock_resume">Resume</string>
+    <string name="clock_new">New game</string>
+    <string name="clock_top">Top clock</string>
+    <string name="clock_bottom">Bottom clock</string>
+    <string name="clock_expired">Time expired</string>
+    <string name="clock_control">Time control</string>
 </resources>
