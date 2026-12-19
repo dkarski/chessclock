@@ -7,6 +7,7 @@ This lists expected checks. Execution evidence is separate.
 |---|---|---|---|
 | app.bootstrap | ChessClock uses dev.dkarski.chessclock with separate debug and test packages. | jvm | ProjectTest.ChessClock has a separate test install |
 | app.catalog | The catalog exposes ChessClock project checks by stable ID. | jvm | ProjectTest.project checks are discoverable by ID |
+| app.icon | The adaptive icon uses the framed ChessClock face and a separate matching frameless monochrome layer. | jvm | ProjectTest.launcher and monochrome share the clock face |
 | language.search | Clear resets the filter. Back closes search. Selecting a result returns to Settings and clears search for the next visit. | system | search |
 | navigation.home | Back from Settings returns home. Back from home leaves the app. | jvm | NavigationTest.home leaves the app and settings returns home |
 | navigation.settings | Back from Language and About returns to Settings. | jvm | NavigationTest.settings screens return to settings |

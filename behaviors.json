@@ -1,4 +1,5 @@
 [
+  {"id":"app.icon","expect":"The adaptive icon uses the framed ChessClock face and a separate matching frameless monochrome layer.","requires":["jvm"]},
   {"id":"app.bootstrap","expect":"ChessClock uses dev.dkarski.chessclock with separate debug and test packages.","requires":["jvm"]},
   {"id":"app.catalog","expect":"The catalog exposes ChessClock project checks by stable ID.","requires":["jvm"]},
   {"id":"navigation.home","expect":"Back from Settings returns home. Back from home leaves the app.","requires":["jvm"]},
