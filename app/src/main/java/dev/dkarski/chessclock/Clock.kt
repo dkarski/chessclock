@@ -40,3 +40,26 @@ data class Clock(
     }
 }
 
+/** Rendering a deadline must not discard the anchor for queued input. */
+fun Clock.at(now: Long): Clock =
+    if (phase == Phase.Running && remaining(side, now) == 0L) pause(now) else this
+
+/** Android reports contacts separately, even within one millisecond. */
+data class Match(
+    val clock: Clock = Clock(),
+    private val before: Clock = clock,
+    private val stamp: Long = -1,
+    private val fields: Set<Int> = emptySet(),
+) {
+    fun down(field: Int, time: Long): Match {
+        if (time < stamp || field !in 0..1 || time < clock.since) return this
+        val base = if (time == stamp) before else clock
+        val hits = if (time == stamp) fields + field else setOf(field)
+        val result = when {
+            hits.size == 1 -> base.press(field, time)
+            base.phase == Phase.Running -> base.press(base.side, time)
+            else -> base
+        }
+        return Match(result, base, time, hits)
+    }
+}

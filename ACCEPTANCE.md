@@ -8,9 +8,12 @@ This lists expected checks. Execution evidence is separate.
 | app.bootstrap | ChessClock uses dev.dkarski.chessclock with separate debug and test packages. | jvm | ProjectTest.ChessClock has a separate test install |
 | app.catalog | The catalog exposes ChessClock project checks by stable ID. | jvm | ProjectTest.project checks are discoverable by ID |
 | app.icon | The adaptive icon uses the framed ChessClock face and a separate matching frameless monochrome layer. | jvm | ProjectTest.launcher and monochrome share the clock face |
+| clock.contacts | Only independent presses on the active clock switch turns. | jvm | ContactTest.independent |
+| clock.deadline | Contact time determines expiration even after a late refresh. | jvm | ContactTest.delayed |
 | clock.fischer | Both first moves include the Fischer increment, then one per move. | jvm | ClockTest.increment |
 | clock.pause | Pause freezes the turn without awarding time. | jvm | ClockTest.interruption |
 | clock.start | First contact starts only the opponent. | jvm | ClockTest.start |
+| clock.tie | Equal timestamps form one decision. | jvm | ContactTest.simultaneous |
 | language.search | Clear resets the filter. Back closes search. Selecting a result returns to Settings and clears search for the next visit. | system | search |
 | navigation.home | Back from Settings returns home. Back from home leaves the app. | jvm | NavigationTest.home leaves the app and settings returns home |
 | navigation.settings | Back from Language and About returns to Settings. | jvm | NavigationTest.settings screens return to settings |

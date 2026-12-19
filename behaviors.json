@@ -1,4 +1,7 @@
 [
+  {"id":"clock.deadline","expect":"Contact time determines expiration even after a late refresh.","requires":["jvm"]},
+  {"id":"clock.contacts","expect":"Only independent presses on the active clock switch turns.","requires":["jvm"]},
+  {"id":"clock.tie","expect":"Equal timestamps form one decision.","requires":["jvm"]},
   {"id":"clock.start","expect":"First contact starts only the opponent.","requires":["jvm"]},
   {"id":"clock.fischer","expect":"Both first moves include the Fischer increment, then one per move.","requires":["jvm"]},
   {"id":"clock.pause","expect":"Pause freezes the turn without awarding time.","requires":["jvm"]},
