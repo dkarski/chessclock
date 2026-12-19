@@ -9,7 +9,9 @@ This lists expected checks. Execution evidence is separate.
 | app.catalog | The catalog exposes ChessClock project checks by stable ID. | jvm | ProjectTest.project checks are discoverable by ID |
 | app.icon | The adaptive icon uses the framed ChessClock face and a separate matching frameless monochrome layer. | jvm | ProjectTest.launcher and monochrome share the clock face |
 | board.input | Only new pointer contacts trigger a move. | jvm | BoardTest.onlyDown |
+| board.interrupt | Interruptions freeze both clocks until explicit resume. | jvm | InterruptionTest.noAutomaticRestart |
 | board.play | Start, pass, pause and resume on the board. | jvm | BoardTest.play |
+| board.reset | Confirmed reset returns to readiness with the selected preset. | jvm | InterruptionTest.resetRestoresPreset |
 | board.time | Round positive fractions up and restore the selected time. | jvm | BoardTest.rounding |
 | clock.contacts | Only independent presses on the active clock switch turns. | jvm | ContactTest.independent |
 | clock.deadline | Contact time determines expiration even after a late refresh. | jvm | ContactTest.delayed |

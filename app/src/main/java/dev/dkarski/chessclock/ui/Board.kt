@@ -1,6 +1,14 @@
 package dev.dkarski.chessclock.ui
 
 import android.app.Activity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
+import com.mudita.mmd.components.buttons.ButtonMMD
+import com.mudita.mmd.components.buttons.OutlinedButtonMMD
+import dev.dkarski.chessclock.interrupt
+import dev.dkarski.chessclock.resetConfirmed
+import dev.dkarski.chessclock.ui.theme.outlineBorder
 import android.os.SystemClock.uptimeMillis
 import android.view.WindowInsets
 import android.view.WindowInsetsController
@@ -80,13 +88,41 @@ internal fun Board(state: MutableState<Match>, settings: () -> Unit) {
     val clock = anchor.at(now)
     val running = clock.phase == Phase.Running
     PlayingWindow(running)
+    val owner = LocalContext.current as? LifecycleOwner
+    fun interrupt() { state.value = state.value.interrupt(uptimeMillis()) }
+    DisposableEffect(owner, state) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE) interrupt()
+        }
+        owner?.lifecycle?.addObserver(observer)
+        onDispose { owner?.lifecycle?.removeObserver(observer) }
+    }
+    BackHandler(running) { interrupt() }
+    var confirming by remember { mutableStateOf(false) }
+    if (confirming) {
+        BackHandler { confirming = false }
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            TextMMD(stringResource(R.string.clock_confirm), fontSize = 23.sp)
+            val button = Modifier.fillMaxWidth().height(64.dp)
+            ButtonMMD(onClick = {
+                update(match.resetConfirmed())
+                confirming = false
+            }, modifier = button) { TextMMD(stringResource(R.string.clock_reset)) }
+            OutlinedButtonMMD(onClick = { confirming = false }, modifier = button, border = outlineBorder()) {
+                TextMMD(stringResource(R.string.cancel))
+            }
+        }
+        return
+    }
     var choosing by remember { mutableStateOf(false) }
     BackHandler(choosing) { choosing = false }
     if (choosing) {
         Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.Center) {
             TextMMD(stringResource(R.string.clock_control), fontSize = 24.sp)
             for (preset in listOf(Clock(), Clock(3, 2))) {
-                com.mudita.mmd.components.buttons.ButtonMMD(
+                ButtonMMD(
                     onClick = { update(Match(preset)); choosing = false },
                     modifier = Modifier.fillMaxWidth().padding(top = 16.dp).height(64.dp)
                 ) { TextMMD("${preset.minutes}+${preset.bonus}") }
@@ -108,15 +144,17 @@ internal fun Board(state: MutableState<Match>, settings: () -> Unit) {
             Spacer(Modifier.fillMaxWidth().height(2.dp).background(Color.Black))
             Control(R.drawable.clock_pause, R.string.clock_pause,
                 Modifier.size(bar * .9f).background(Color.White, CircleShape).border(2.dp, Color.Black, CircleShape)) {
-                update(Match(anchor.pause(uptimeMillis())))
+                interrupt()
             }
         } else {
             Row(Modifier.fillMaxWidth().height(bar).background(Color.White).border(2.dp, Color.Black),
                 verticalAlignment = Alignment.CenterVertically) {
                 val slot = Modifier.width(this@BoxWithConstraints.maxWidth * .24f).fillMaxHeight()
-                if (clock.phase == Phase.End) {
+                if (clock.phase == Phase.Paused) {
+                    Control(R.drawable.clock_reset, R.string.clock_reset, slot) { confirming = true }
+                } else if (clock.phase == Phase.End) {
                     Control(R.drawable.clock_reset, R.string.clock_new, slot) {
-                        update(Match(Clock(clock.minutes, clock.bonus)))
+                        update(match.resetConfirmed())
                     }
                 } else Spacer(slot)
                 val center = Modifier.weight(1f).fillMaxHeight()

@@ -48,4 +48,6 @@
     <string name="clock_bottom">Dolny zegar</string>
     <string name="clock_expired">Koniec czasu</string>
     <string name="clock_control">Kontrola czasu</string>
+    <string name="clock_confirm">Zresetować partię?</string>
+    <string name="clock_reset">Resetuj</string>
 </resources>

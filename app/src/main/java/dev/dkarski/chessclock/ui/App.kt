@@ -20,6 +20,9 @@ import androidx.compose.ui.res.stringResource
 import dev.dkarski.chessclock.AppConfig
 import dev.dkarski.chessclock.R
 import dev.dkarski.chessclock.Match
+import dev.dkarski.chessclock.Clock
+import dev.dkarski.chessclock.Phase
+import androidx.compose.runtime.saveable.listSaver
 import dev.dkarski.chessclock.data.AppLanguages
 import dev.dkarski.chessclock.ui.components.SecondaryLayout
 
@@ -45,7 +48,16 @@ fun App(
     settingsBottomAction: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val match = remember { mutableStateOf(Match()) }
+    val match = rememberSaveable(stateSaver = listSaver<Match, Any>(
+        save = {
+            val c = it.clock.pause(android.os.SystemClock.uptimeMillis())
+            listOf(c.minutes, c.bonus, c.times[0], c.times[1], c.phase.name, c.side)
+        },
+        restore = {
+            Match(Clock(it[0] as Int, it[1] as Int, listOf(it[2] as Long, it[3] as Long),
+                Phase.valueOf(it[4] as String), it[5] as Int))
+        }
+    )) { mutableStateOf(Match()) }
     var screen by rememberSaveable { mutableStateOf(Screen.Home) }
     val screenStates = rememberSaveableStateHolder()
     val back: () -> Unit = { screen.parent()?.let { screen = it } }

@@ -63,3 +63,8 @@ data class Match(
         return Match(result, base, time, hits)
     }
 }
+
+fun Match.interrupt(time: Long): Match =
+    if (clock.phase == Phase.Running) Match(clock.pause(time)) else this
+
+fun Match.resetConfirmed(): Match = Match(Clock(clock.minutes, clock.bonus))
