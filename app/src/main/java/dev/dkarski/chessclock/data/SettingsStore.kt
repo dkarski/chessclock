@@ -24,6 +24,16 @@ class SettingsStore(context: Context) {
         get() = Highlight.entries.firstOrNull { it.name == prefs.getString("highlight", null) } ?: Highlight.Line
         set(value) = prefs.edit().putString("highlight", value.name).apply()
 
+    /** Undo on the pause bar. The history is kept either way. */
+    var undo: Boolean
+        get() = prefs.getBoolean("undo", false)
+        set(value) = prefs.edit().putBoolean("undo", value).apply()
+
+    /** Sound for move signals; the pause bar speaker and the Sound switch in Settings change this one value. */
+    var sound: Boolean
+        get() = prefs.getBoolean("sound", true)
+        set(value) = prefs.edit().putBoolean("sound", value).apply()
+
     /** Global timing mode. It seeds a new session; a saved game keeps the mode it started with. */
     var mode: Mode
         get() = Mode.entries.firstOrNull { it.name == prefs.getString("mode", null) } ?: Mode.Fischer

@@ -138,4 +138,9 @@
     <string name="cc_prev">Previous</string>
     <string name="cc_next">Next</string>
     <string name="cc_confirm">Confirm</string>
+    <string name="cc_undo">Undo move</string>
+    <string name="cc_undo_option">Move undo</string>
+    <string name="cc_sound">Sound</string>
+    <string name="cc_sound_on">Sound on</string>
+    <string name="cc_sound_off">Sound off</string>
 </resources>

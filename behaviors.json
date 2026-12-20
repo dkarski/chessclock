@@ -33,6 +33,8 @@
   {"id":"board.delay","expect":"Simple Delay shows spare delay until spent whatever the move counter shows; other modes keep one counter.","requires":["jvm"]},
   {"id":"board.highlight","expect":"Line, frame and inversion mark the side that is counting or resumes, also on pause; line is the default.","requires":["jvm"]},
   {"id":"board.preview","expect":"Arrows cycle the style on a fixed marked face; confirm saves and Back discards the draft, also on re-entry.","requires":["jvm"]},
+  {"id":"board.counter","expect":"The counter shows moves over the cumulative target in non-final stages, only the total in the last stage and reaches 396 with four thresholds.","requires":["jvm"]},
+  {"id":"board.undo","expect":"With undo on, the paused bar offers earlier moves without running the clock; turning it off keeps history.","requires":["jvm"]},
   {"id":"board.interrupt","expect":"Interruptions freeze both clocks until explicit resume.","requires":["jvm"]},
   {"id":"board.reset","expect":"Confirmed reset returns to readiness with the selected preset.","requires":["jvm"]},
   {"id":"board.play","expect":"Start, pass, pause and resume on the board.","requires":["jvm"]},

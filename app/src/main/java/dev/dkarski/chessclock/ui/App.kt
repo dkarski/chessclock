@@ -59,6 +59,8 @@ fun App(
     val context = LocalContext.current
     val store = remember(context) { SettingsStore(context) }
     var display by remember(store) { mutableStateOf(store.moveDisplay) }
+    var undo by remember(store) { mutableStateOf(store.undo) }
+    var sound by remember(store) { mutableStateOf(store.sound) }
     var highlight by remember(store) { mutableStateOf(store.highlight) }
     // Unsaved choice of the preview; Back drops it, so a later visit starts from the saved style.
     var draft by remember { mutableStateOf<Highlight?>(null) }
@@ -92,7 +94,10 @@ fun App(
     Surface(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), color = MaterialTheme.colorScheme.background) {
         screenStates.SaveableStateProvider(screen.name) {
             when (screen) {
-                Screen.Home -> Board(session.state, { screen = Screen.Settings }, session, choose, display, highlight)
+                Screen.Home -> Board(session.state, { screen = Screen.Settings }, session, choose, display, highlight, undo, sound) {
+                    sound = !sound
+                    store.sound = sound
+                }
                 Screen.Controls -> ControlList(session, back) {
                     screenStates.removeState(Screen.Controls.name)
                     screen = Screen.Home
@@ -130,6 +135,8 @@ fun App(
                         DottedDivider()
                         SettingsRow(stringResource(R.string.cc_counter), { screen = Screen.Counter },
                             value = stringResource(display.label()))
+                        DottedDivider()
+                        SettingsSwitchRow(stringResource(R.string.cc_undo_option), undo) { undo = it; store.undo = it }
                         DottedDivider()
                     }
                 }

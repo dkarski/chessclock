@@ -136,4 +136,9 @@
     <string name="cc_prev">Poprzedni</string>
     <string name="cc_next">Następny</string>
     <string name="cc_confirm">Zatwierdź</string>
+    <string name="cc_undo">Cofnij ruch</string>
+    <string name="cc_undo_option">Cofanie ruchów</string>
+    <string name="cc_sound">Dźwięk</string>
+    <string name="cc_sound_on">Dźwięk włączony</string>
+    <string name="cc_sound_off">Dźwięk wyłączony</string>
 </resources>

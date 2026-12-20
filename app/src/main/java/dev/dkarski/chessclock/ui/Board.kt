@@ -94,7 +94,8 @@ private fun PlayingWindow(running: Boolean) {
 
 @Composable
 internal fun Board(state: MutableState<Match>, settings: () -> Unit, session: Session? = null, choose: () -> Unit = {},
-                   display: MoveDisplay = MoveDisplay.Off, highlight: Highlight = Highlight.Line) {
+                   display: MoveDisplay = MoveDisplay.Off, highlight: Highlight = Highlight.Line,
+                   undoEnabled: Boolean = false, sound: Boolean = true, onSound: () -> Unit = {}) {
     val match = state.value
     fun update(value: Match) { session?.update(value) ?: run { state.value = value } }
     val anchor = match.clock
@@ -168,35 +169,47 @@ internal fun Board(state: MutableState<Match>, settings: () -> Unit, session: Se
         } else {
             Row(Modifier.fillMaxWidth().height(bar).background(Color.White).border(2.dp, Color.Black),
                 verticalAlignment = Alignment.CenterVertically) {
-                val slot = Modifier.width(this@BoxWithConstraints.maxWidth * .24f).fillMaxHeight()
-                if (clock.phase == Phase.Paused) {
-                    Control(R.drawable.clock_reset, R.string.clock_reset, slot) { confirming = true }
-                } else if (clock.phase == Phase.End) {
-                    Control(R.drawable.clock_reset, R.string.clock_new, slot) {
-                        update(match.resetConfirmed())
-                    }
-                } else Spacer(slot)
-                val center = Modifier.weight(1f).fillMaxHeight()
-                if (clock.phase == Phase.Paused) {
-                    Control(R.drawable.clock_play, R.string.clock_resume, center) {
-                        update(Match(clock.resume(uptimeMillis())))
-                    }
+                if (clock.phase == Phase.Paused && undoEnabled) {
+                    // Five equal cells keep Resume in the middle; an unavailable undo leaves its cell empty so nothing moves.
+                    val cell = Modifier.weight(1f).fillMaxHeight()
+                    Control(R.drawable.clock_reset, R.string.clock_reset, cell) { confirming = true }
+                    if (clock.canUndo) Control(R.drawable.clock_undo, R.string.cc_undo, cell) { update(Match(clock.undo())) }
+                    else Spacer(cell)
+                    Control(R.drawable.clock_play, R.string.clock_resume, cell) { update(Match(clock.resume(uptimeMillis()))) }
+                    Control(if (sound) R.drawable.clock_volume else R.drawable.clock_mute,
+                        if (sound) R.string.cc_sound_on else R.string.cc_sound_off, cell, onSound)
+                    Control(R.drawable.ic_settings, R.string.settings_title, cell) { settings() }
                 } else {
-                    Box(center.action { if (anchor.phase != clock.phase) update(Match(clock)); choose() }, contentAlignment = Alignment.Center) {
-                        val simple = clock.stages.size == 1 && clock.stages.first().first == clock.stages.first().second
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            TextMMD(if (simple) "${clock.minutes}+${clock.bonus}" else stringResource(R.string.clock_control),
-                                fontSize = if (simple) 25.sp else 17.sp, fontWeight = FontWeight.Bold)
-                            // Players see the timing method before the first move whenever it is not the default.
-                            if (clock.mode != Mode.Fischer) TextMMD(stringResource(when {
-                                clock.standard -> R.string.cc_mode_standard
-                                clock.mode == Mode.Bronstein -> R.string.cc_mode_bronstein
-                                else -> R.string.cc_mode_delay
-                            }), fontSize = 14.sp, maxLines = 1)
+                    val slot = Modifier.width(this@BoxWithConstraints.maxWidth * .24f).fillMaxHeight()
+                    if (clock.phase == Phase.Paused) {
+                        Control(R.drawable.clock_reset, R.string.clock_reset, slot) { confirming = true }
+                    } else if (clock.phase == Phase.End) {
+                        Control(R.drawable.clock_reset, R.string.clock_new, slot) {
+                            update(match.resetConfirmed())
+                        }
+                    } else Spacer(slot)
+                    val center = Modifier.weight(1f).fillMaxHeight()
+                    if (clock.phase == Phase.Paused) {
+                        Control(R.drawable.clock_play, R.string.clock_resume, center) {
+                            update(Match(clock.resume(uptimeMillis())))
+                        }
+                    } else {
+                        Box(center.action { if (anchor.phase != clock.phase) update(Match(clock)); choose() }, contentAlignment = Alignment.Center) {
+                            val simple = clock.stages.size == 1 && clock.stages.first().first == clock.stages.first().second
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                TextMMD(if (simple) "${clock.minutes}+${clock.bonus}" else stringResource(R.string.clock_control),
+                                    fontSize = if (simple) 25.sp else 17.sp, fontWeight = FontWeight.Bold)
+                                // Players see the timing method before the first move whenever it is not the default.
+                                if (clock.mode != Mode.Fischer) TextMMD(stringResource(when {
+                                    clock.standard -> R.string.cc_mode_standard
+                                    clock.mode == Mode.Bronstein -> R.string.cc_mode_bronstein
+                                    else -> R.string.cc_mode_delay
+                                }), fontSize = 14.sp, maxLines = 1)
+                            }
                         }
                     }
+                    Control(R.drawable.ic_settings, R.string.settings_title, slot) { if (anchor.phase != clock.phase) update(Match(clock)); settings() }
                 }
-                Control(R.drawable.ic_settings, R.string.settings_title, slot) { if (anchor.phase != clock.phase) update(Match(clock)); settings() }
             }
         }
     }

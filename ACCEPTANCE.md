@@ -8,6 +8,9 @@ This lists expected checks. Execution evidence is separate.
 | app.bootstrap | ChessClock uses dev.dkarski.chessclock with separate debug and test packages. | jvm | ProjectTest.ChessClock has a separate test install |
 | app.catalog | The catalog exposes ChessClock project checks by stable ID. | jvm | ProjectTest.project checks are discoverable by ID |
 | app.icon | The adaptive icon uses the framed ChessClock face and a separate matching frameless monochrome layer. | jvm | ProjectTest.launcher and monochrome share the clock face |
+| board.counter | The counter shows moves over the cumulative target in non-final stages, only the total in the last stage and reaches 396 with four thresholds. | jvm | IntegrationTest.counterShowsTargetThenOnlyTheTotal |
+| board.counter | The counter shows moves over the cumulative target in non-final stages, only the total in the last stage and reaches 396 with four thresholds. | jvm | IntegrationTest.fourThresholdsOfNinetyNineReach396 |
+| board.counter | The counter shows moves over the cumulative target in non-final stages, only the total in the last stage and reaches 396 with four thresholds. | jvm | IntegrationTest.sidesCountAndAdvanceIndependently |
 | board.delay | Simple Delay shows spare delay until spent whatever the move counter shows; other modes keep one counter. | jvm | BoardDigitsTest.otherModesKeepOneCounter |
 | board.delay | Simple Delay shows spare delay until spent whatever the move counter shows; other modes keep one counter. | jvm | BoardDigitsTest.simpleDelayShowsSpareDelayUntilSpent |
 | board.digits | 99:59, 100:00 and 181:00 fit both faces in full seconds without changing accounting. | jvm | BoardDigitsTest.asymmetricFacesShowTheirOwnLongTimes |
@@ -19,6 +22,7 @@ This lists expected checks. Execution evidence is separate.
 | board.preview | Arrows cycle the style on a fixed marked face; confirm saves and Back discards the draft, also on re-entry. | jvm | HighlightTest.arrowsWrapAndNeverMoveTheMarker |
 | board.reset | Confirmed reset returns to readiness with the selected preset. | jvm | InterruptionTest.resetRestoresPreset |
 | board.time | Round positive fractions up and restore the selected time. | jvm | BoardTest.rounding |
+| board.undo | With undo on, the paused bar offers earlier moves without running the clock; turning it off keeps history. | jvm | IntegrationTest.undoStepsBackOverEarlierMovesWithoutRunningTheClock |
 | clock.boundary | Resolve period changes before simultaneous input and preserve elapsed time across periods. | jvm | RulesTest.exactContactAndLateRefresh |
 | clock.contacts | Only independent presses on the active clock switch turns. | jvm | ContactTest.independent |
 | clock.deadline | Contact time determines expiration even after a late refresh. | jvm | ContactTest.delayed |
@@ -37,6 +41,7 @@ This lists expected checks. Execution evidence is separate.
 | clock.threshold | Changing a paused threshold never retroactively warns or rearms a spent warning. | jvm | WarningTest.pausedChangeAndIncrement |
 | clock.tie | Equal timestamps form one decision. | jvm | ContactTest.simultaneous |
 | clock.undo | Paused undo restores both players and warning eligibility before the last move. | jvm | HistoryTest.rewindAcrossStage |
+| clock.undo | Paused undo restores both players and warning eligibility before the last move. | jvm | IntegrationTest.undoAcrossStageBoundaryForEveryModeAndTransition |
 | clock.warning | Each eligible side warns once on a downward crossing. | jvm | WarningTest.independentCrossings |
 | controls.asymmetry | Copy all stages and allow independent player allocations. | jvm | ControlsTest.splitAll |
 | controls.edit | Editing a number changes only the chosen field and stage on save. | jvm | ControlsTest.saveOnlyChosenField |
@@ -66,11 +71,13 @@ This lists expected checks. Execution evidence is separate.
 | session.clear | Reset, replacement and undo cannot resurrect discarded moves. | jvm | SessionTest.replaceAndClear |
 | session.crash | Only a complete committed checkpoint can be restored after interruption. | jvm | SessionTest.checkpointCost |
 | session.crash | Only a complete committed checkpoint can be restored after interruption. | jvm | SessionTest.interruptedAndCorrupted |
+| session.restore | Restart restores a paused match including history and warning state without offline time. | jvm | IntegrationTest.historySurvivesRestartAndStillUndoesAcrossStages |
 | session.restore | Restart restores a paused match including history and warning state without offline time. | jvm | SessionTest.restartedBeforePreviousUptime |
 | session.restore | Restart restores a paused match including history and warning state without offline time. | jvm | SessionTest.timedSessionKeepsActualCountsWithoutTargets |
 | settings.game | The bar and Settings open the same time choice; on pause time control and mode are read-only and other preferences keep the paused game. | jvm | GameOptionsTest.pausedGameSurvivesPreferenceChanges |
 | settings.mode | The global mode covers both sides, zero seconds mean Standard and the mode is locked once a game starts. | jvm | GameOptionsTest.modeAppliesToBothSidesAndKeepsDigits |
 | settings.mode | The global mode covers both sides, zero seconds mean Standard and the mode is locked once a game starts. | jvm | GameOptionsTest.modeChangesOnlyBeforeStartOrAfterEnd |
+| settings.mode | The global mode covers both sides, zero seconds mean Standard and the mode is locked once a game starts. | jvm | IntegrationTest.asymmetricAllocationsFollowTheirOwnSideInEveryMode |
 | settings.persistence | Preferences and the game mode survive restart, language change and returning from submenus. | jvm | GameOptionsTest.gameKeepsItsModeAcrossRestartAndReset |
 | settings.readability | Settings labels are legible in every theme offered by the app on the target panel. | manual | human review |
 | support.qr | The support QR code decodes to the configured URL. | jvm | SupportQrTest.QR decodes to the exact configured URL |
