@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mudita.mmd.components.text.TextMMD
 import dev.dkarski.chessclock.Clock
+import dev.dkarski.chessclock.data.MoveDisplay
 import dev.dkarski.chessclock.Match
 import dev.dkarski.chessclock.Phase
 import dev.dkarski.chessclock.R
@@ -71,7 +72,8 @@ private fun PlayingWindow(running: Boolean) {
 }
 
 @Composable
-internal fun Board(state: MutableState<Match>, settings: () -> Unit, session: Session? = null, choose: () -> Unit = {}) {
+internal fun Board(state: MutableState<Match>, settings: () -> Unit, session: Session? = null, choose: () -> Unit = {},
+                   display: MoveDisplay = MoveDisplay.Off) {
     val match = state.value
     fun update(value: Match) { session?.update(value) ?: run { state.value = value } }
     val anchor = match.clock
@@ -122,7 +124,12 @@ internal fun Board(state: MutableState<Match>, settings: () -> Unit, session: Se
         val bar = maxOf(54.dp, maxWidth * .17f)
         Column {
             for (i in 0..1) {
-                Face(clock, now, i, Modifier.weight(1f).fillMaxWidth()) { time ->
+                val show = when (display) {
+                    MoveDisplay.Off -> false
+                    MoveDisplay.Always -> clock.phase == Phase.Running || clock.phase == Phase.Paused
+                    MoveDisplay.Paused -> clock.phase == Phase.Paused
+                }
+                Face(clock, now, i, if (show) clock.moveCount(i) else null, Modifier.weight(1f).fillMaxWidth()) { time ->
                     update(state.value.down(i, time))
                 }
             }
@@ -173,11 +180,12 @@ private fun Control(icon: Int, label: Int, modifier: Modifier, click: () -> Unit
 }
 
 @Composable
-private fun Face(clock: Clock, now: Long, i: Int, modifier: Modifier, press: (Long) -> Unit) {
+private fun Face(clock: Clock, now: Long, i: Int, counter: String?, modifier: Modifier, press: (Long) -> Unit) {
     val active = clock.side == i
     val ink = if (active) Color.White else Color.Black
     val label = stringResource(if (i == 0) R.string.clock_top else R.string.clock_bottom)
     val time = displayTime(clock.remaining(i, now))
+    val counterLabel = stringResource(R.string.cc_moves)
     val flagged = active && clock.phase == Phase.End
     val expired = stringResource(R.string.clock_expired)
     val latest by rememberUpdatedState(press)
@@ -192,7 +200,7 @@ private fun Face(clock: Clock, now: Long, i: Int, modifier: Modifier, press: (Lo
                 }
             }
         }.clearAndSetSemantics {
-            contentDescription = "$label $time" + if (flagged) " $expired" else ""
+            contentDescription = "$label $time" + (counter?.let { ", $counterLabel $it" } ?: "") + if (flagged) " $expired" else ""
             if (clock.phase == Phase.Ready || (active && clock.phase == Phase.Running)) {
                 role = Role.Button
                 onClick { latest(uptimeMillis()); true }
@@ -203,6 +211,8 @@ private fun Face(clock: Clock, now: Long, i: Int, modifier: Modifier, press: (Lo
         val font = with(androidx.compose.ui.platform.LocalDensity.current) { size.toSp() }
         androidx.compose.material3.Text(time, color = ink, fontFamily = FontFamily.Monospace,
             fontWeight = FontWeight.Bold, fontSize = font, lineHeight = font, maxLines = 1)
+        if (counter != null) TextMMD(counter, color = ink, fontSize = 18.sp,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = 8.dp, end = 16.dp))
         if (flagged) TextMMD("⚑", color = ink, fontSize = 24.sp,
             modifier = Modifier.align(Alignment.TopCenter).padding(top = 29.dp))
     }

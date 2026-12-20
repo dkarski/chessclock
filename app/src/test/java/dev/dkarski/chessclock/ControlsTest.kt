@@ -23,7 +23,7 @@ class ControlsTest {
     @Test fun wholeReversalOnly() {
         val saved = Library().select(multi)
         assertEquals(saved, saved.select(multi.reversed()))
-        assertEquals(14, saved.select(multi.copy(transition = Transition.Time)).items.size)
+        assertEquals(14, saved.select(Control(listOf(pair, pair), Transition.Time)).items.size)
         assertEquals(14, saved.select(Control(listOf(multi.stages.first(), multi.reversed().stages.last()))).items.size)
         assertFalse(Control(listOf(Stage(pair.first, pair.first))).asymmetric)
     }
@@ -102,7 +102,7 @@ class ControlsTest {
     @Test fun finalStage() {
         val two = Program().add()
         assertEquals(listOf(40, null), two.rows.map { it.moves })
-        assertEquals(Program(), two.copy(method = Transition.Time).remove())
+        assertEquals(Program(), two.timed().remove())
     }
 
     // behavior: controls.limits
@@ -123,25 +123,25 @@ class ControlsTest {
         val invalid = initial.replace(1, PeriodDraft(Draft(1, 65)))
         assertEquals(1, invalid.invalid)
         assertEquals(1, invalid.rows[1].error)
-        val choice = initial.copy(method = Transition.Time).replace(1, PeriodDraft(Draft(2, 5))).control()
+        val choice = initial.timed().replace(1, PeriodDraft(Draft(2, 5))).control()
         val file = Files.createTempFile("stages", ".bin").toFile()
         try {
             LibraryStore(file).save(Library().select(choice))
             val restored = LibraryStore(file).load().selected.ready(Clock())
             assertEquals(Transition.Time, restored.transition)
-            assertEquals(listOf(Stage(Allocation(5), moves = 40), Stage(Allocation(2, 5))), restored.stages)
+            assertEquals(listOf(Stage(Allocation(5)), Stage(Allocation(2, 5))), restored.stages)
         } finally { file.delete() }
     }
 
     // behavior: controls.asymmetry
     @Test fun splitAll() {
-        val base = Program().add().copy(method = Transition.Time).replace(1, PeriodDraft(Draft(10, 4)))
+        val base = Program().add().timed().replace(1, PeriodDraft(Draft(10, 4)))
         val split = base.toggle()
         assertEquals(4, split.rows[1].copy(bottom = Draft(2, 65)).error)
         assertTrue(split.rows.all { it.time == it.bottom })
         val edited = split.replace(1, split.rows[1].edit(NumberField.BottomSeconds, 8)).control()
         assertEquals(Stage(Allocation(10, 4), Allocation(10, 8)), edited.stages[1])
-        assertEquals(40, edited.stages.first().moves)
+        assertNull(edited.stages.first().moves)
         assertEquals(Transition.Time, edited.transition)
     }
 
@@ -180,14 +180,65 @@ class ControlsTest {
     // behavior: controls.stages
     @Test fun removingPeriodsKeepsOutgoingThresholdsAndClearsTheNewLast() {
         val program = Program(listOf(PeriodDraft(Draft(10), 30), PeriodDraft(Draft(20), 15),
-            PeriodDraft(Draft(5), 10), PeriodDraft(Draft(1))), Transition.Time).toggle()
+            PeriodDraft(Draft(5), 10), PeriodDraft(Draft(1)))).toggle()
         val two = program.without(setOf(1, 3))
         assertEquals(listOf(10, 5), two.rows.map { it.time.minutes })
         assertEquals(listOf(30, null), two.rows.map { it.moves })
-        assertEquals(Transition.Time, two.control().transition)
+        assertEquals(Transition.Moves, two.control().transition)
         val one = program.without(setOf(0, 2, 3))
         assertEquals(Program(listOf(PeriodDraft(Draft(20)).split())), one)
         assertEquals(Program(), program.without(program.rows.indices.toSet()))
         assertEquals(program, program.without(emptySet()))
+    }
+
+    // behavior: controls.transition
+    @Test fun switchBothWaysAndReopen() {
+        val original = Program().add().add().add().add().toggle()
+        val timed = original.withTransitions(original.timed())
+        assertTrue(timed.rows.all { it.moves == null })
+        assertTrue(timed.add().control().stages.all { it.moves == null })
+        assertThrows(IllegalArgumentException::class.java) { original.control().copy(transition = Transition.Time) }
+        var pending = timed.copy(method = Transition.Moves)
+        for (i in 0..3) {
+            assertEquals(i, pending.invalid)
+            assertThrows(IllegalArgumentException::class.java) { pending.control() }
+            pending = pending.replace(i, pending.rows[i].edit(NumberField.Moves, 10 + i))
+        }
+        val converted = timed.withTransitions(pending)
+        assertEquals(-1, converted.invalid)
+        val file = Files.createTempFile("transition", ".bin").toFile()
+        try {
+            var library = Library()
+            for (p in listOf(timed, converted, timed)) {
+                LibraryStore(file).save(library.select(p.control()))
+                library = LibraryStore(file).load()
+                assertEquals(p.control(), library.selected)
+                assertEquals(p.rows.map { it.moves }, library.selected.stages.map { it.moves })
+            }
+            assertEquals(presets.size + 2, library.items.size)
+        } finally { file.delete() }
+    }
+
+    // behavior: controls.keep
+    @Test fun legacyTimedTargetsMergeWithoutLosingSelection() {
+        val file = Files.createTempFile("legacy", ".bin").toFile()
+        try {
+            java.io.DataOutputStream(file.outputStream()).use { out ->
+                out.writeInt(1); out.writeInt(2); out.writeInt(3)
+                for (n in listOf(0, 20, 40)) {
+                    out.writeUTF(if (n == 0) "Moves" else "Time")
+                    out.writeByte(if (n == 0) 1 else 2)
+                    out.write(byteArrayOf(5, 0, 5, 0, n.toByte()))
+                    if (n > 0) out.write(byteArrayOf(2, 1, 2, 1, 0))
+                }
+            }
+            val library = LibraryStore(file).load()
+            assertEquals(2, library.items.size)
+            assertEquals(Transition.Time, library.selected.transition)
+            assertTrue(library.selected.stages.all { it.moves == null })
+            assertEquals("Time\n5+0\n2+1", library.selected.summary("Time", "", "", "Moves"))
+            LibraryStore(file).save(library)
+            assertEquals(library, LibraryStore(file).load())
+        } finally { file.delete() }
     }
 }

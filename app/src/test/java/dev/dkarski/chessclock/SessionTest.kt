@@ -68,4 +68,27 @@ class SessionTest {
         assertEquals(999L, drift)
         println("201 turns, ${file.length()} bytes, us median=${costs[24]} p95=${costs[47]} max=${costs.last()}, drift=$drift ms")
     }
+
+    // behavior: session.restore
+    @Test fun timedSessionKeepsActualCountsWithoutTargets() {
+        val clock = Clock(listOf(Stage(Allocation(1)), Stage(Allocation(2))), transition = Transition.Time)
+            .press(1, 0).press(0, 500).pause(1000)
+        SessionStore(file).save(clock)
+        // Emulate a v1 timed checkpoint carrying a legacy target, including its checksum.
+        val bytes = file.readBytes()
+        val input = java.io.DataInputStream(bytes.inputStream())
+        input.readInt()
+        repeat(4) { input.readUTF() }
+        input.readInt()
+        repeat(4) { input.readInt() }
+        val buffer = java.nio.ByteBuffer.wrap(bytes)
+        buffer.putInt(bytes.size - input.available(), 40)
+        buffer.putLong(bytes.size - 8, java.util.zip.CRC32().apply { update(bytes, 0, bytes.size - 8) }.value)
+        file.writeBytes(bytes)
+        val loaded = requireNotNull(SessionStore(file).load())
+        assertEquals("1", loaded.moveCount(0))
+        assertEquals(Transition.Time, loaded.transition)
+        assertTrue(loaded.stages.all { it.moves == null })
+        assertEquals(clock.history.size, loaded.history.size)
+    }
 }

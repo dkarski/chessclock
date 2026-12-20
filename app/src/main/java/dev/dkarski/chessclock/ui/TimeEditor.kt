@@ -40,6 +40,7 @@ internal fun TimeEditor(back: () -> Unit, error: Boolean, mode: Mode, save: (Con
     var selectedStage by rememberSaveable { mutableIntStateOf(0) }
     var stageDraft by rememberSaveable { mutableStateOf<Program?>(null) }
     var transitionDraft by rememberSaveable { mutableStateOf<Program?>(null) }
+    var targetIndex by rememberSaveable { mutableIntStateOf(0) }
     var editing by rememberSaveable { mutableStateOf<NumberField?>(null) }
     var selection by rememberSaveable { mutableStateOf<List<Int>?>(null) }
     val selected = selection
@@ -49,6 +50,7 @@ internal fun TimeEditor(back: () -> Unit, error: Boolean, mode: Mode, save: (Con
     val draft = transitionDraft ?: stageDraft ?: program
     val addingTransition = inTransition && !detail
     val index = when {
+        editing == NumberField.Moves -> targetIndex
         addingTransition -> program.rows.lastIndex
         detail -> selectedStage
         else -> 0
@@ -77,9 +79,14 @@ internal fun TimeEditor(back: () -> Unit, error: Boolean, mode: Mode, save: (Con
     }
     if (inTransition) {
         TransitionEditor(draft, index, addingTransition, stageDraft?.method, { transitionDraft = it },
-            { editing = NumberField.Moves }, { transitionDraft = null }) {
+            { targetIndex = it; editing = NumberField.Moves }, { transitionDraft = null }) {
+            val confirmed = if (draft.method == Transition.Time) draft.timed() else draft
+            if (!addingTransition && confirmed.method != program.method) {
+                // Global confirmation commits thresholds independently of pending allocation edits.
+                program = program.withTransitions(confirmed)
+            }
             if (addingTransition) selectedStage = draft.rows.lastIndex
-            stageDraft = draft
+            stageDraft = confirmed
             transitionDraft = null
         }
         return
@@ -143,7 +150,7 @@ internal fun TimeEditor(back: () -> Unit, error: Boolean, mode: Mode, save: (Con
             Column(Modifier.weight(1f).verticalScroll(listScroll).padding(top = 8.dp)) {
                 if (overview) {
                     program.rows.forEachIndexed { i, row ->
-                        StageSummary(i, row, program.method, selected?.contains(i)) {
+                        StageSummary(i, row, i == program.rows.lastIndex, program.method, selected?.contains(i)) {
                             if (selected != null) {
                                 selection = if (i in selected) selected - i else selected + i
                             } else {
@@ -162,7 +169,7 @@ internal fun TimeEditor(back: () -> Unit, error: Boolean, mode: Mode, save: (Con
                 if (detail) {
                     Spacer(Modifier.height(8.dp))
                     DottedDivider()
-                    if (current.moves != null) {
+                    if (index < draft.rows.lastIndex) {
                         ValueRow(stringResource(R.string.cc_transition), transitionText(current, draft.method)) {
                             transitionDraft = draft
                         }
@@ -181,7 +188,11 @@ internal fun TimeEditor(back: () -> Unit, error: Boolean, mode: Mode, save: (Con
                 Spacer(Modifier.height(48.dp))
             } else if (!detail && program.rows.size < 5) {
                 TextAction(stringResource(R.string.cc_add_stage), Modifier.fillMaxWidth(), "+") {
-                    transitionDraft = program.add()
+                    val next = program.add()
+                    if (program.method == Transition.Time) {
+                        selectedStage = next.rows.lastIndex
+                        stageDraft = next
+                    } else transitionDraft = next
                 }
             }
             if (detail && index == program.rows.lastIndex) {
@@ -285,15 +296,13 @@ private fun SplitRow(split: Boolean, enabled: Boolean, toggle: () -> Unit) {
 
 @Composable
 private fun transitionText(row: PeriodDraft, method: Transition): String {
-    val moves = row.moves ?: return stringResource(R.string.cc_end)
-    return when (method) {
-        Transition.Moves -> stringResource(if (moves == 1) R.string.cc_after_one else R.string.cc_after_n, moves)
-        Transition.Time -> stringResource(R.string.cc_by_time)
-    }
+    if (method == Transition.Time) return stringResource(R.string.cc_by_time)
+    val moves = row.moves ?: return stringResource(R.string.cc_enter_moves)
+    return stringResource(if (moves == 1) R.string.cc_after_one else R.string.cc_after_n, moves)
 }
 
 @Composable
-private fun StageSummary(index: Int, row: PeriodDraft, method: Transition, checked: Boolean?, edit: () -> Unit) {
+private fun StageSummary(index: Int, row: PeriodDraft, last: Boolean, method: Transition, checked: Boolean?, edit: () -> Unit) {
     val min = stringResource(R.string.cc_min)
     val sec = stringResource(R.string.cc_sec)
     fun format(time: Draft) = "${time.minutes} $min + ${time.seconds} $sec"
@@ -306,7 +315,7 @@ private fun StageSummary(index: Int, row: PeriodDraft, method: Transition, check
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 TextMMD(stringResource(R.string.cc_stage) + " " + (index + 1),
                     style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
-                TextMMD(transitionText(row, method),
+                TextMMD(if (last) stringResource(R.string.cc_end) else transitionText(row, method),
                     modifier = Modifier.weight(1f).padding(start = 8.dp),
                     textAlign = TextAlign.End, style = MaterialTheme.typography.bodyMedium)
             }
@@ -336,13 +345,18 @@ private fun methodLabel(method: Transition) =
 @Composable
 private fun TransitionEditor(
     draft: Program, index: Int, adding: Boolean, previous: Transition?,
-    change: (Program) -> Unit, editMoves: () -> Unit, cancel: () -> Unit, save: () -> Unit
+    change: (Program) -> Unit, editMoves: (Int) -> Unit, cancel: () -> Unit, save: () -> Unit
 ) {
     var confirming by rememberSaveable { mutableStateOf(false) }
     val up: () -> Unit = { if (confirming) confirming = false else cancel() }
     BackHandler(onBack = up)
     val chooseMethod = !adding || index == 0
-    val moves = draft.rows[index].moves
+    val targets = when {
+        draft.method == Transition.Time -> emptyList()
+        previous == Transition.Time -> (0 until draft.rows.lastIndex).toList()
+        index < draft.rows.lastIndex -> listOf(index)
+        else -> emptyList()
+    }
     val title = when {
         confirming -> stringResource(R.string.cc_change_method)
         adding -> stringResource(R.string.cc_to_stage, index + 2)
@@ -352,7 +366,7 @@ private fun TransitionEditor(
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 12.dp, vertical = 10.dp)) {
             if (confirming) {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 16.dp)) {
-                    TextMMD(stringResource(R.string.cc_method_effect, methodLabel(draft.method)),
+                    TextMMD(stringResource(if (draft.method == Transition.Time) R.string.cc_clear_targets else R.string.cc_use_targets),
                         style = MaterialTheme.typography.bodyLarge)
                 }
                 AppButton(stringResource(R.string.cc_apply_all), save)
@@ -374,25 +388,20 @@ private fun TransitionEditor(
                             }
                         }
                     }
-                    if (moves != null) DottedDivider()
+                    if (targets.isNotEmpty()) DottedDivider()
                 }
-                if (moves != null) {
-                    Spacer(Modifier.height(16.dp))
-                    TextMMD(stringResource(R.string.cc_stage) + " " + (index + 1),
-                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black,
-                        modifier = Modifier.semantics { heading() })
-                    if (draft.method == Transition.Time) {
-                        TextMMD(stringResource(R.string.cc_manual), style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(top = 8.dp))
-                        ValueRow(stringResource(R.string.cc_manual_moves), moves.toString(), editMoves)
-                    } else {
-                        ValueRow(stringResource(R.string.cc_transition), transitionText(draft.rows[index], draft.method), editMoves)
-                    }
+                if (draft.method == Transition.Time) {
+                    TextMMD(stringResource(R.string.cc_timed_hint), style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(top = 12.dp))
+                }
+                for (i in targets) {
+                    ValueRow(stringResource(R.string.cc_stage) + " " + (i + 1),
+                        transitionText(draft.rows[i], draft.method)) { editMoves(i) }
                 }
             }
             AppButton(stringResource(if (adding) R.string.cc_continue else R.string.cc_save), {
                 if (previous != null && draft.method != previous) confirming = true else save()
-            })
+            }, enabled = draft.method == Transition.Time || draft.invalid < 0)
         }
     }
 }

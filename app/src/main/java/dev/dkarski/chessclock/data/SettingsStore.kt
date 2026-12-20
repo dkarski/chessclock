@@ -2,9 +2,13 @@ package dev.dkarski.chessclock.data
 
 import android.content.Context
 
-/** App preferences: language and vibration. */
+enum class MoveDisplay { Off, Always, Paused }
 class SettingsStore(context: Context) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    var moveDisplay: MoveDisplay
+        get() = MoveDisplay.entries.firstOrNull { it.name == prefs.getString("moveDisplay", null) } ?: MoveDisplay.Off
+        set(value) = prefs.edit().putString("moveDisplay", value.name).apply()
 
     /** Vibration on app interactions (also off when touch vibration is off in the phone settings). */
     var vibration: Boolean

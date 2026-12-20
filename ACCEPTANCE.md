@@ -20,6 +20,7 @@ This lists expected checks. Execution evidence is separate.
 | clock.delaypause | Pausing preserves unused delay even with little main time left. | jvm | RulesTest.pauseWithinDelay |
 | clock.fischer | Both first moves include the Fischer increment, then one per move. | jvm | ClockTest.increment |
 | clock.history | History stops at move one and discards replaced moves and reset games. | jvm | HistoryTest.branchAndReset |
+| clock.moves | Each player keeps unused time across individual move thresholds. | jvm | RulesTest.countersUseOnlyApplicableTargets |
 | clock.moves | Each player keeps unused time across individual move thresholds. | jvm | RulesTest.independentThresholds |
 | clock.pause | Pause freezes the turn without awarding time. | jvm | ClockTest.interruption |
 | clock.period | At intermediate timeout both players receive their next allocation without changing turns. | jvm | RulesTest.carryBothSides |
@@ -35,19 +36,21 @@ This lists expected checks. Execution evidence is separate.
 | controls.edit | Editing a number changes only the chosen field and stage on save. | jvm | ControlsTest.saveOnlyChosenField |
 | controls.identity | Only whole-side reversal preserves identity across stages. | jvm | ControlsTest.wholeReversalOnly |
 | controls.input | Deleting to zero disables zero minutes only. | jvm | ControlsTest.digitEntry |
+| controls.keep | Keep the selection and deletions across restart. | jvm | ControlsTest.legacyTimedTargetsMergeWithoutLosingSelection |
 | controls.keep | Keep the selection and deletions across restart. | jvm | ControlsTest.restart |
 | controls.library | Start with twelve controls and select new or matching entries. | jvm | ControlsTest.defaultsAndSelection |
-| controls.limits | Allow up to five stages and one through 99 moves. | jvm | ControlsTest.moveBounds |
+| controls.limits | Allow up to five stages and require 1–99 moves only for move-based transitions. | jvm | ControlsTest.moveBounds |
 | controls.list | Sort the four groups by the shorter side first. | jvm | ControlsTest.order |
 | controls.orientation | The first saved orientation determines each clock face. | jvm | ControlsTest.retainFaces |
 | controls.presets | Restore one preset without duplicating existing entries. | jvm | ControlsTest.restoreOne |
 | controls.range | Keep out-of-range digits visible and disable saving that value. | jvm | ControlsTest.limits |
 | controls.remove | Only inactive entries can be removed. | jvm | ControlsTest.removeOnlyInactive |
-| controls.stages | Only non-final stages have a move limit. | jvm | ControlsTest.finalStage |
-| controls.stages | Only non-final stages have a move limit. | jvm | ControlsTest.removingPeriodsKeepsOutgoingThresholdsAndClearsTheNewLast |
+| controls.stages | Only non-final move-based stages have a move limit. | jvm | ControlsTest.finalStage |
+| controls.stages | Only non-final move-based stages have a move limit. | jvm | ControlsTest.removingPeriodsKeepsOutgoingThresholdsAndClearsTheNewLast |
 | controls.summary | Show the method and all stages with side assignments. | jvm | ControlsTest.fullSummary |
 | controls.symmetric | Restore original times while preserving structural edits. | jvm | ControlsTest.restoreOriginal |
 | controls.transition | Retain the transition method and locate invalid fields. | jvm | ControlsTest.stagesPersist |
+| controls.transition | Retain the transition method and locate invalid fields. | jvm | ControlsTest.switchBothWaysAndReopen |
 | language.search | Clear resets the filter. Back closes search. Selecting a result returns to Settings and clears search for the next visit. | system | search |
 | navigation.home | Back from Settings returns home. Back from home leaves the app. | jvm | NavigationTest.home leaves the app and settings returns home |
 | navigation.settings | Back from Language and About returns to Settings. | jvm | NavigationTest.settings screens return to settings |
@@ -56,5 +59,6 @@ This lists expected checks. Execution evidence is separate.
 | session.crash | Only a complete committed checkpoint can be restored after interruption. | jvm | SessionTest.checkpointCost |
 | session.crash | Only a complete committed checkpoint can be restored after interruption. | jvm | SessionTest.interruptedAndCorrupted |
 | session.restore | Restart restores a paused match including history and warning state without offline time. | jvm | SessionTest.restartedBeforePreviousUptime |
+| session.restore | Restart restores a paused match including history and warning state without offline time. | jvm | SessionTest.timedSessionKeepsActualCountsWithoutTargets |
 | settings.readability | Settings labels are legible in every theme offered by the app on the target panel. | manual | human review |
 | support.qr | The support QR code decodes to the configured URL. | jvm | SupportQrTest.QR decodes to the exact configured URL |

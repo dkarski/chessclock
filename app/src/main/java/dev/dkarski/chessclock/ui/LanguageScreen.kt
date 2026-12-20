@@ -118,7 +118,7 @@ fun LanguageScreen(
                     )
                 }
                 else -> items(results, key = { it.tag }) { lang ->
-                    LanguageRow(lang.nativeName, selected = lang.tag == selectedTag) { choose(lang.tag) }
+                    RadioSettingRow(lang.nativeName, selected = lang.tag == selectedTag) { choose(lang.tag) }
                 }
             }
         }
@@ -144,15 +144,15 @@ private fun LazyListScope.fullList(selectedTag: String?, onSelect: (String?) -> 
 
 @Composable
 private fun LanguageItem(lang: AppLanguage, selectedTag: String?, onSelect: (String?) -> Unit) =
-    LanguageRow(lang.nativeName, selected = lang.tag == selectedTag) { onSelect(lang.tag) }
+    RadioSettingRow(lang.nativeName, selected = lang.tag == selectedTag) { onSelect(lang.tag) }
 
 @Composable
 private fun LanguageRowWithLabel(label: Int, selected: Boolean, onClick: () -> Unit) =
-    LanguageRow(stringResource(label), selected, onClick)
+    RadioSettingRow(stringResource(label), selected, onClick)
 
 /** One line: radio button, name, dotted divider under the text (as in the system language screen). */
 @Composable
-private fun LanguageRow(name: String, selected: Boolean, onClick: () -> Unit) {
+internal fun RadioSettingRow(name: String, selected: Boolean, onClick: () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()

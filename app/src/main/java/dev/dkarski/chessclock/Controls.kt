@@ -10,7 +10,7 @@ internal data class Control(val stages: List<Stage>, val transition: Transition 
     init {
         require(stages.size in 1..5 && (stages.size > 1 || transition == Transition.Moves))
         stages.forEachIndexed { index, stage ->
-            require(if (index == stages.lastIndex) stage.moves == null else (stage.moves ?: 0) in 1..99)
+            require(if (transition == Transition.Time || index == stages.lastIndex) stage.moves == null else (stage.moves ?: 0) in 1..99)
             for (side in 0..1) require(stage[side].minutes in 1..180 && stage[side].seconds in 0..60)
         }
     }
@@ -69,11 +69,17 @@ internal class LibraryStore(private val file: File) {
             val items = List(count) {
                 val method = Transition.valueOf(input.readUTF())
                 Control(List(input.readUnsignedByte()) {
-                    Stage(allocation(), allocation(), input.readUnsignedByte().takeIf { it > 0 })
+                    Stage(allocation(), allocation(), input.readUnsignedByte().takeIf { it > 0 && method == Transition.Moves })
                 }, method)
             }
             require(index in items.indices && input.read() == -1)
-            Library(items, items[index])
+            // Older timed entries may differ only by a discarded target or player orientation.
+            val unique = linkedMapOf<Control, Control>()
+            for (item in items) {
+                val first = unique[item.reversed()] ?: item
+                unique[item] = first
+            }
+            Library(unique.values.distinct(), unique.getValue(items[index]))
         }
     } catch (_: IOException) {
         Library()

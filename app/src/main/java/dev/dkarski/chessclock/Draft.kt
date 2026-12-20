@@ -31,7 +31,7 @@ internal data class PeriodDraft(
     fun value(field: NumberField): Int = when (field) {
         NumberField.Minutes -> time.minutes
         NumberField.Seconds -> time.seconds
-        NumberField.Moves -> requireNotNull(moves)
+        NumberField.Moves -> moves ?: 0
         NumberField.BottomMinutes -> requireNotNull(bottom).minutes
         NumberField.BottomSeconds -> requireNotNull(bottom).seconds
     }
@@ -41,10 +41,7 @@ internal data class PeriodDraft(
         return when (field) {
             NumberField.Minutes -> copy(time = time.copy(minutes = value))
             NumberField.Seconds -> copy(time = time.copy(seconds = value))
-            NumberField.Moves -> {
-                require(moves != null)
-                copy(moves = value)
-            }
+            NumberField.Moves -> copy(moves = value)
             NumberField.BottomMinutes -> copy(bottom = requireNotNull(bottom).copy(minutes = value))
             NumberField.BottomSeconds -> copy(bottom = requireNotNull(bottom).copy(seconds = value))
         }
@@ -67,13 +64,26 @@ internal data class Program(
 
     fun toggle() = copy(rows = rows.map { if (split) it.merge() else it.split() })
 
-    val invalid get() = rows.indexOfFirst { it.error != null }
+    val invalid get() = rows.indices.firstOrNull { i ->
+        val row = rows[i]
+        val needsTarget = method == Transition.Moves && i < rows.lastIndex
+        row.error != null || needsTarget != (row.moves != null)
+    } ?: -1
+
+    fun withTransitions(source: Program): Program {
+        require(rows.size == source.rows.size)
+        return copy(method = source.method, rows = rows.mapIndexed { i, row ->
+            row.copy(moves = if (source.method == Transition.Moves) source.rows[i].moves else null)
+        })
+    }
+
+    fun timed() = withTransitions(copy(method = Transition.Time))
 
     fun replace(index: Int, row: PeriodDraft) = copy(rows = rows.toMutableList().apply { set(index, row) })
 
     fun add(): Program {
         if (rows.size >= 5) return this
-        return copy(rows = rows.dropLast(1) + rows.last().copy(moves = 40) + (if (split) PeriodDraft().split() else PeriodDraft()))
+        return copy(rows = rows.dropLast(1) + rows.last().copy(moves = if (method == Transition.Moves) 40 else null) + (if (split) PeriodDraft().split() else PeriodDraft()))
     }
 
     fun remove() = without(setOf(rows.lastIndex))

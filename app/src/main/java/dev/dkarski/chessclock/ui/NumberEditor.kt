@@ -38,7 +38,7 @@ internal fun NumberEditor(
         NumberField.Moves -> R.string.cc_moves
     })
     var input by rememberSaveable(stateSaver = TextFieldValue.Saver) {
-        val text = initial.toString()
+        val text = if (field == NumberField.Moves && initial == 0) "" else initial.toString()
         mutableStateOf(TextFieldValue(text, TextRange(0, text.length)))
     }
     val value = input.text.toIntOrNull()?.takeIf { it in field.range }
@@ -63,7 +63,7 @@ internal fun NumberEditor(
                 label = { TextMMD(context.ifEmpty { title }) },
                 textStyle = MaterialTheme.typography.headlineMedium,
                 singleLine = true,
-                isError = value == null && input.text != "0",
+                isError = value == null && input.text.isNotEmpty() && input.text != "0",
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { confirm() }),
                 colors = TextFieldDefaultsMMD.colors(cursorColor = Color.Transparent, errorCursorColor = Color.Transparent),

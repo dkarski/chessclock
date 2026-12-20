@@ -45,6 +45,14 @@ data class Clock(
     constructor(minutes: Int = 5, bonus: Int = 0, mode: Mode = Mode.Fischer) :
         this(listOf(Stage(Allocation(minutes, bonus))), mode)
 
+    fun moveCount(player: Int): String {
+        val count = moves[player]
+        val period = periods[player]
+        if (transition == Transition.Time || period == stages.lastIndex) return count.toString()
+        val target = stages.take(period + 1).sumOf { requireNotNull(it.moves) }
+        return "$count/$target"
+    }
+
     val minutes get() = stages.first().first.minutes
     val bonus get() = stages.first().first.seconds
 

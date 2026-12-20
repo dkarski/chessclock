@@ -26,7 +26,7 @@ internal class SessionStore(private val file: File) {
                     out.writeInt(stage[i].minutes)
                     out.writeInt(stage[i].seconds)
                 }
-                out.writeInt(stage.moves ?: 0)
+                out.writeInt(if (clock.transition == Transition.Time) 0 else stage.moves ?: 0)
             }
             out.writeInt(clock.history.size)
             clock.history.forEach { out.turn(it) }
@@ -76,7 +76,7 @@ internal class SessionStore(private val file: File) {
         require(phase == Phase.Paused || phase == Phase.End)
         val stages = List(readInt().also { require(it in 1..5) }) {
             Stage(Allocation(readInt(), readInt()), Allocation(readInt(), readInt()),
-                readInt().takeIf { it != 0 })
+                readInt().takeIf { it != 0 && transition == Transition.Moves })
         }
         val base = Clock(stages, mode, transition = transition, warning = warning)
         fun turn(): Clock {

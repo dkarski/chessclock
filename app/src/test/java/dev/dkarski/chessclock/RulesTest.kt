@@ -141,4 +141,14 @@ class RulesTest {
             assertEquals(0L, end.times[0])
         }
     }
+
+    // behavior: clock.moves
+    @Test fun countersUseOnlyApplicableTargets() {
+        val stages = listOf(Stage(Allocation(1), moves = 40), Stage(Allocation(2), moves = 20), Stage(Allocation(3)))
+        val clock = Clock(stages, periods = listOf(1, 0), moves = listOf(45, 39))
+        assertEquals("45/60", clock.moveCount(0))
+        assertEquals("39/40", clock.moveCount(1))
+        assertEquals("45", clock.copy(transition = Transition.Time).moveCount(0))
+        assertEquals("65", clock.copy(periods = listOf(2, 1), moves = listOf(65, 50)).moveCount(0))
+    }
 }

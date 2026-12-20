@@ -1,6 +1,11 @@
 package dev.dkarski.chessclock.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectableGroup
+import dev.dkarski.chessclock.data.MoveDisplay
+import dev.dkarski.chessclock.data.SettingsStore
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawing
@@ -23,13 +28,13 @@ import dev.dkarski.chessclock.R
 import dev.dkarski.chessclock.data.AppLanguages
 import dev.dkarski.chessclock.ui.components.SecondaryLayout
 
-enum class Screen { Home, Controls, Settings, Language, About, AboutPrivacy, AboutTerms, AboutLicenses, TipJar }
+enum class Screen { Home, Controls, Settings, Counter, Language, About, AboutPrivacy, AboutTerms, AboutLicenses, TipJar }
 
 /** Where Back goes from each screen; null = leave the app. Add domain screens here. */
 internal fun Screen.parent(): Screen? = when (this) {
     Screen.Home -> null
     Screen.Controls, Screen.Settings -> Screen.Home
-    Screen.Language, Screen.About -> Screen.Settings
+    Screen.Counter, Screen.Language, Screen.About -> Screen.Settings
     Screen.TipJar -> if (AppConfig.TIP_JAR_IN_ABOUT) Screen.About else Screen.Settings
     Screen.AboutPrivacy, Screen.AboutTerms, Screen.AboutLicenses -> Screen.About
 }
@@ -45,6 +50,8 @@ fun App(
     settingsBottomAction: (@Composable () -> Unit)? = null,
 ) {
     val context = LocalContext.current
+    val store = remember(context) { SettingsStore(context) }
+    var display by remember(store) { mutableStateOf(store.moveDisplay) }
     val session = rememberSession() ?: return
     var screen by rememberSaveable { mutableStateOf(Screen.Home) }
     val screenStates = rememberSaveableStateHolder()
@@ -75,7 +82,7 @@ fun App(
     Surface(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), color = MaterialTheme.colorScheme.background) {
         screenStates.SaveableStateProvider(screen.name) {
             when (screen) {
-                Screen.Home -> Board(session.state, { screen = Screen.Settings }, session, choose)
+                Screen.Home -> Board(session.state, { screen = Screen.Settings }, session, choose, display)
                 Screen.Controls -> ControlList(session, back) {
                     screenStates.removeState(Screen.Controls.name)
                     screen = Screen.Home
@@ -91,10 +98,23 @@ fun App(
                         contentPadding = padding,
                         appSettings = {
                             if (editable) SettingsRow(stringResource(R.string.clock_control), choose)
+                            SettingsRow(stringResource(R.string.cc_counter), { screen = Screen.Counter },
+                                value = stringResource(display.label()))
                             appSettings?.invoke()
                         },
                         bottomAction = settingsBottomAction,
                     )
+                }
+                Screen.Counter -> SecondaryLayout(stringResource(R.string.cc_counter), back) { padding ->
+                    Column(Modifier.padding(padding).selectableGroup()) {
+                        for (choice in MoveDisplay.entries) {
+                            RadioSettingRow(stringResource(choice.label()), choice == display) {
+                                display = choice
+                                store.moveDisplay = choice
+                                back()
+                            }
+                        }
+                    }
                 }
                 Screen.Language -> LanguageScreen(languageTag, onSelect = { tag ->
                     screen = Screen.Settings
@@ -121,4 +141,10 @@ fun App(
             }
         }
     }
+}
+
+private fun MoveDisplay.label() = when (this) {
+    MoveDisplay.Off -> R.string.cc_off
+    MoveDisplay.Always -> R.string.cc_always
+    MoveDisplay.Paused -> R.string.cc_paused
 }

@@ -79,16 +79,21 @@
     <string name="cc_after_n">Po %1$d ruchach</string>
     <string name="cc_end">Do końca partii</string>
     <string name="cc_save_stage">Zapisz etap</string>
-    <string name="cc_manual">Gdy jednemu z graczy skończy się czas, obaj przechodzą dalej. Liczba ruchów służy tylko do ręcznej kontroli.</string>
     <string name="cc_to_stage">Przejście do etapu %1$d</string>
     <string name="cc_continue">Dalej</string>
     <string name="cc_increment">Dodatek</string>
     <string name="cc_delay">Opóźnienie</string>
     <string name="cc_select">Zaznacz</string>
-    <string name="cc_manual_moves">Ruchy do sprawdzenia</string>
     <string name="cc_select_stages">Zaznacz etapy</string>
     <string name="cc_method">Metoda</string>
     <string name="cc_change_method">Zmienić metodę?</string>
-    <string name="cc_method_effect">Po zapisaniu etapu metoda „%1$s” będzie obowiązywać we wszystkich etapach. Liczby ruchów pozostaną bez zmian.</string>
     <string name="cc_apply_all">Zastosuj do wszystkich</string>
+    <string name="cc_enter_moves">Wpisz ruchy</string>
+    <string name="cc_timed_hint">Oba zegary przechodzą dalej, gdy jednemu z graczy skończy się czas.</string>
+    <string name="cc_counter">Licznik ruchów</string>
+    <string name="cc_off">Wyłączony</string>
+    <string name="cc_always">Zawsze</string>
+    <string name="cc_paused">Tylko na pauzie</string>
+    <string name="cc_clear_targets">Przełączyć wszystkie etapy na przejście po upływie czasu i usunąć progi ruchów?</string>
+    <string name="cc_use_targets">Zastosować wpisane liczby ruchów do wszystkich przejść między etapami?</string>
 </resources>
