@@ -63,10 +63,14 @@
     <string name="cc_sec">s</string>
     <string name="cc_presets">Gotowe czasy</string>
     <string name="cc_set">Ustaw</string>
-    <string name="cc_delete">Usuń cyfrę</string>
     <string name="cc_stage">Etap</string>
     <string name="cc_add_stage">Dodaj etap</string>
     <string name="cc_remove_stage">Usuń ostatni</string>
-    <string name="cc_correct">Popraw etap</string>
     <string name="cc_split">Różne czasy dla graczy</string>
+    <string name="cc_minutes">Minuty</string>
+    <string name="cc_seconds">Sekundy</string>
+    <string name="cc_save">Zapisz</string>
+    <string name="cc_range">Zakres</string>
+    <string name="cc_times">Czasy</string>
+    <string name="cc_removing">Usuwanie</string>
 </resources>

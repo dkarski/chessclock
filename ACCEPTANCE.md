@@ -31,6 +31,7 @@ This lists expected checks. Execution evidence is separate.
 | clock.undo | Paused undo restores both players and warning eligibility before the last move. | jvm | HistoryTest.rewindAcrossStage |
 | clock.warning | Each eligible side warns once on a downward crossing. | jvm | WarningTest.independentCrossings |
 | controls.asymmetry | Copy all stages and allow independent player allocations. | jvm | ControlsTest.splitAll |
+| controls.edit | Editing a number changes only the chosen field and stage on save. | jvm | ControlsTest.saveOnlyChosenField |
 | controls.identity | Only whole-side reversal preserves identity across stages. | jvm | ControlsTest.wholeReversalOnly |
 | controls.input | Deleting to zero disables zero minutes only. | jvm | ControlsTest.digitEntry |
 | controls.keep | Keep the selection and deletions across restart. | jvm | ControlsTest.restart |
@@ -39,7 +40,7 @@ This lists expected checks. Execution evidence is separate.
 | controls.list | Sort the four groups by the shorter side first. | jvm | ControlsTest.order |
 | controls.orientation | The first saved orientation determines each clock face. | jvm | ControlsTest.retainFaces |
 | controls.presets | Restore one preset without duplicating existing entries. | jvm | ControlsTest.restoreOne |
-| controls.range | Retain invalid digits until both fields are corrected. | jvm | ControlsTest.limits |
+| controls.range | Keep out-of-range digits visible and disable saving that value. | jvm | ControlsTest.limits |
 | controls.remove | Only inactive entries can be removed. | jvm | ControlsTest.removeOnlyInactive |
 | controls.stages | Only non-final stages have a move limit. | jvm | ControlsTest.finalStage |
 | controls.summary | Show the method and all stages with side assignments. | jvm | ControlsTest.fullSummary |

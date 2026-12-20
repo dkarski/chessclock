@@ -65,10 +65,14 @@
     <string name="cc_sec">s</string>
     <string name="cc_presets">Presets</string>
     <string name="cc_set">Set</string>
-    <string name="cc_delete">Delete digit</string>
     <string name="cc_stage">Stage</string>
     <string name="cc_add_stage">Add stage</string>
     <string name="cc_remove_stage">Remove last</string>
-    <string name="cc_correct">Fix stage</string>
     <string name="cc_split">Different times for players</string>
+    <string name="cc_minutes">Minutes</string>
+    <string name="cc_seconds">Seconds</string>
+    <string name="cc_save">Save</string>
+    <string name="cc_range">Range</string>
+    <string name="cc_times">Times</string>
+    <string name="cc_removing">Remove times</string>
 </resources>

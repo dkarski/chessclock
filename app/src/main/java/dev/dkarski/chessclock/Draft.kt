@@ -1,10 +1,14 @@
 package dev.dkarski.chessclock
 
-internal fun number(old: Int, key: Int, replace: Boolean, limit: Int): Int = when {
-    key < 0 -> old / 10
-    replace -> key
-    old * 10 + key < limit -> old * 10 + key
-    else -> old
+internal enum class NumberField(val range: IntRange, val digits: Int) {
+    Minutes(1..180, 3), Seconds(0..60, 2), Moves(1..99, 3),
+    BottomMinutes(1..180, 3), BottomSeconds(0..60, 2);
+
+    fun normalize(input: String): String? {
+        if (!input.all(Char::isDigit)) return null
+        val digitsOnly = input.map { it.digitToInt() }.joinToString("").trimStart('0').ifEmpty { "0" }
+        return digitsOnly.takeIf { it.length <= digits }
+    }
 }
 
 internal data class Draft(val minutes: Int = 5, val seconds: Int = 0) : java.io.Serializable {
@@ -13,10 +17,6 @@ internal data class Draft(val minutes: Int = 5, val seconds: Int = 0) : java.io.
         seconds !in 0..60 -> 1
         else -> null
     }
-
-    fun input(field: Int, key: Int, replace: Boolean) =
-        if (field == 0) copy(minutes = number(minutes, key, replace, 1000))
-        else copy(seconds = number(seconds, key, replace, 100))
 }
 
 internal data class PeriodDraft(
@@ -28,10 +28,26 @@ internal data class PeriodDraft(
     // Fields 0/1 are the common or top allocation, 2 is shared, 3/4 are the bottom allocation.
     val error get() = time.error ?: bottom?.error?.plus(3) ?: if (moves != null && moves !in 1..99) 2 else null
 
-    fun edit(field: Int, key: Int, replace: Boolean) = when (field) {
-        2 -> copy(moves = number(requireNotNull(moves), key, replace, 1000))
-        3, 4 -> copy(bottom = requireNotNull(bottom).input(field - 3, key, replace))
-        else -> copy(time = time.input(field, key, replace))
+    fun value(field: NumberField): Int = when (field) {
+        NumberField.Minutes -> time.minutes
+        NumberField.Seconds -> time.seconds
+        NumberField.Moves -> requireNotNull(moves)
+        NumberField.BottomMinutes -> requireNotNull(bottom).minutes
+        NumberField.BottomSeconds -> requireNotNull(bottom).seconds
+    }
+
+    fun edit(field: NumberField, value: Int): PeriodDraft {
+        require(value in field.range)
+        return when (field) {
+            NumberField.Minutes -> copy(time = time.copy(minutes = value))
+            NumberField.Seconds -> copy(time = time.copy(seconds = value))
+            NumberField.Moves -> {
+                require(moves != null)
+                copy(moves = value)
+            }
+            NumberField.BottomMinutes -> copy(bottom = requireNotNull(bottom).copy(minutes = value))
+            NumberField.BottomSeconds -> copy(bottom = requireNotNull(bottom).copy(seconds = value))
+        }
     }
 
     fun split() = copy(bottom = time, original = time)

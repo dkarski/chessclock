@@ -16,6 +16,10 @@ import dev.dkarski.chessclock.*
 import dev.dkarski.chessclock.R
 import dev.dkarski.ink.ui.AppButton
 import dev.dkarski.chessclock.ui.components.SecondaryLayout
+import dev.dkarski.chessclock.ui.components.HeaderOutlinedButton
+import dev.dkarski.chessclock.ui.components.HeaderButton
+import androidx.activity.compose.BackHandler
+import androidx.compose.ui.platform.LocalConfiguration
 
 @Composable
 internal fun Tile(label: String, modifier: Modifier, active: Boolean = false,
@@ -50,7 +54,17 @@ internal fun ControlList(session: Session, back: () -> Unit, home: () -> Unit) {
         return
     }
     val library = session.library
-    SecondaryLayout(stringResource(R.string.clock_control), back) { padding ->
+    val up = { if (deleting) deleting = false else back() }
+    BackHandler(enabled = deleting, onBack = up)
+    val title = when {
+        deleting -> R.string.cc_removing
+        LocalConfiguration.current.screenWidthDp < 350 -> R.string.cc_times
+        else -> R.string.clock_control
+    }
+    SecondaryLayout(stringResource(title), up, actions = {
+        if (deleting) HeaderButton(stringResource(R.string.cc_finish), { deleting = false })
+        else HeaderOutlinedButton(stringResource(R.string.cc_remove)) { deleting = true }
+    }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 12.dp).padding(top = 10.dp)) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -70,12 +84,10 @@ internal fun ControlList(session: Session, back: () -> Unit, home: () -> Unit) {
                 }
             }
             if (error) TextMMD(stringResource(R.string.cc_error))
-            Row(Modifier.padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Tile(stringResource(if (deleting) R.string.cc_finish else R.string.cc_remove),
-                    Modifier.weight(1f)) { deleting = !deleting }
-                AppButton(stringResource(R.string.cc_add), { deleting = false; editing = true }, Modifier.weight(1.5f))
-            }
+            AppButton(stringResource(R.string.cc_add), {
+                deleting = false
+                editing = true
+            }, Modifier.fillMaxWidth().padding(vertical = 10.dp))
         }
     }
 }

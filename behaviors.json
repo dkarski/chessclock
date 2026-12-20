@@ -1,4 +1,5 @@
 [
+  {"id":"controls.edit","expect":"Editing a number changes only the chosen field and stage on save.","requires":["jvm"]},
   {"id":"controls.asymmetry","expect":"Copy all stages and allow independent player allocations.","requires":["jvm"]},
   {"id":"controls.symmetric","expect":"Restore original times while preserving structural edits.","requires":["jvm"]},
   {"id":"controls.orientation","expect":"The first saved orientation determines each clock face.","requires":["jvm"]},
@@ -6,7 +7,7 @@
   {"id":"controls.limits","expect":"Allow up to five stages and one through 99 moves.","requires":["jvm"]},
   {"id":"controls.transition","expect":"Retain the transition method and locate invalid fields.","requires":["jvm"]},
   {"id":"controls.input","expect":"Deleting to zero disables zero minutes only.","requires":["jvm"]},
-  {"id":"controls.range","expect":"Retain invalid digits until both fields are corrected.","requires":["jvm"]},
+  {"id":"controls.range","expect":"Keep out-of-range digits visible and disable saving that value.","requires":["jvm"]},
   {"id":"controls.presets","expect":"Restore one preset without duplicating existing entries.","requires":["jvm"]},
   {"id":"controls.list","expect":"Sort the four groups by the shorter side first.","requires":["jvm"]},
   {"id":"controls.summary","expect":"Show the method and all stages with side assignments.","requires":["jvm"]},

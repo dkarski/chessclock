@@ -66,16 +66,23 @@ class ControlsTest {
 
     // behavior: controls.input
     @Test fun digitEntry() {
-        val zero = Draft().input(0,-1, false)
-        assertEquals(0, zero.error)
-        assertEquals(0, zero.input(0,-1, false).minutes)
-        assertEquals(Draft(1, 0), zero.input(0, 1, false))
+        val minutes = NumberField.Minutes
+        assertEquals("0", minutes.normalize(""))
+        assertEquals("1", minutes.normalize("0001"))
+        assertNull(minutes.normalize("-1"))
+        assertNull(minutes.normalize("1234"))
+        assertFalse(0 in minutes.range)
+        assertTrue(0 in NumberField.Seconds.range)
     }
 
     // behavior: controls.range
     @Test fun limits() {
-        val bad = Draft(18, 6).input(0, 1, false).input(1, 5, false)
-        assertEquals(Draft(181, 65), bad.input(0, 4, false).input(1, 7, false))
+        val bad = Draft(181, 65)
+        assertEquals("181", NumberField.Minutes.normalize("181"))
+        assertEquals("65", NumberField.Seconds.normalize("65"))
+        assertNull(NumberField.Seconds.normalize("123"))
+        assertEquals("100", NumberField.Moves.normalize("100"))
+        assertFalse(100 in NumberField.Moves.range)
         assertEquals(0, bad.error)
         assertEquals(1, bad.copy(minutes = 180).error)
         assertEquals(0, bad.copy(seconds = 60).error)
@@ -132,7 +139,7 @@ class ControlsTest {
         val split = base.toggle()
         assertEquals(4, split.rows[1].copy(bottom = Draft(2, 65)).error)
         assertTrue(split.rows.all { it.time == it.bottom })
-        val edited = split.replace(1, split.rows[1].edit(4, 8, true)).control()
+        val edited = split.replace(1, split.rows[1].edit(NumberField.BottomSeconds, 8)).control()
         assertEquals(Stage(Allocation(10, 4), Allocation(10, 8)), edited.stages[1])
         assertEquals(40, edited.stages.first().moves)
         assertEquals(Transition.Time, edited.transition)
@@ -141,8 +148,8 @@ class ControlsTest {
     // behavior: controls.symmetric
     @Test fun restoreOriginal() {
         val base = Program(listOf(PeriodDraft(Draft(8, 3)))).toggle().add().add().remove()
-        val edited = base.replace(0, base.rows[0].edit(0, 9, true).edit(2, 1, true))
-            .replace(1, base.rows[1].edit(3, 7, true))
+        val edited = base.replace(0, base.rows[0].edit(NumberField.Minutes, 9).edit(NumberField.Moves, 1))
+            .replace(1, base.rows[1].edit(NumberField.BottomMinutes, 7))
         assertEquals(listOf(Stage(Allocation(8, 3), moves = 1), Stage(Allocation(5))),
             edited.toggle().control().stages)
     }
@@ -153,5 +160,20 @@ class ControlsTest {
         val clock = library.selected.ready(Clock())
         assertEquals(listOf(181 * 60000L, 182000L), clock.times)
         assertEquals(clock.times, Match(clock).resetConfirmed().clock.times)
+    }
+
+    // behavior: controls.edit
+    @Test fun saveOnlyChosenField() {
+        val initial = Program().add().toggle()
+        for (field in NumberField.entries) {
+            val row = initial.rows.first()
+            val updated = initial.replace(0, row.edit(field, 12))
+            for (other in NumberField.entries) {
+                assertEquals(if (field == other) 12 else row.value(other), updated.rows.first().value(other))
+            }
+            assertEquals(initial.rows.last(), updated.rows.last())
+            assertEquals(Program().add().toggle(), initial)
+            assertTrue(runCatching { row.edit(field, field.range.last + 1) }.isFailure)
+        }
     }
 }
