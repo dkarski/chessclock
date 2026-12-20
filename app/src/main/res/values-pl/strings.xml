@@ -73,4 +73,17 @@
     <string name="cc_range">Zakres</string>
     <string name="cc_times">Czasy</string>
     <string name="cc_removing">Usuwanie</string>
+    <string name="cc_base">Czas</string>
+    <string name="cc_extra">Dodatek / opóźnienie</string>
+    <string name="cc_transition">Przejście</string>
+    <string name="cc_yes">Tak</string>
+    <string name="cc_no">Nie</string>
+    <string name="cc_after_one">Po %1$d ruchu</string>
+    <string name="cc_after_n">Po %1$d ruchach</string>
+    <string name="cc_end">Do końca partii</string>
+    <string name="cc_save_stage">Zapisz etap</string>
+    <string name="cc_all_stages">Metoda dla wszystkich etapów</string>
+    <string name="cc_manual">Gracze sprawdzają liczbę ruchów. Oba zegary przechodzą dalej, gdy jednemu z graczy skończy się czas.</string>
+    <string name="cc_variant_a">A · Lista ustawień</string>
+    <string name="cc_variant_b">B · Podsumowanie</string>
 </resources>
