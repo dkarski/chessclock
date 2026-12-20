@@ -267,23 +267,12 @@ private fun EntryGrid(entries: List<Entry>, active: String?, choose: (Entry) -> 
 private fun EntryText(entry: Entry, ink: androidx.compose.ui.graphics.Color, centered: Boolean = true) {
     val control = entry.control
     val count = control.stages.size
-    val first = control.stages.first()
-    val times = if (first.first == first.second) first.first.label()
-        else "${first.first.label()} / ${first.second.label()}"
     val stages = stringResource(if (count == 5) R.string.cc_periods_many else R.string.cc_periods, count)
-    val title = entry.name.ifBlank { times }
     val narrow = centered && LocalConfiguration.current.screenWidthDp < 350
     val tournament = entry.group == CollectionView.Classical
     val method = stringResource(if (control.transition == Transition.Time) R.string.cc_short_time else R.string.cc_short_moves)
-    val subtitle = when {
-        count > 1 && entry.name.isNotEmpty() && control.asymmetric ->
-            stringResource(R.string.cc_unequal) + " · " + stages
-        count > 1 && entry.name.isNotEmpty() -> "$times · $stages"
-        count > 1 -> "$stages · $method"
-        entry.name.isNotEmpty() -> times
-        control.asymmetric -> stringResource(R.string.cc_top) + " / " + stringResource(R.string.cc_bottom)
-        else -> ""
-    }
+    val (title, subtitle) = entry.caption(stages, method, stringResource(R.string.cc_unequal),
+        stringResource(R.string.cc_top) + " / " + stringResource(R.string.cc_bottom))
     val alignment = if (centered) TextAlign.Center else TextAlign.Start
     TextMMD(title, color = ink, fontWeight = FontWeight.Black, textAlign = alignment,
         style = if (narrow) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,

@@ -35,7 +35,7 @@ This lists expected checks. Execution evidence is separate.
 | controls.asymmetry | Copy all stages and allow independent player allocations. | jvm | ControlsTest.splitAll |
 | controls.edit | Editing a number changes only the chosen field and stage on save. | jvm | ControlsTest.saveOnlyChosenField |
 | controls.identity | Match equally named custom controls across whole-side reversal. | jvm | ControlsTest.wholeReversalOnly |
-| controls.input | Deleting to zero disables zero minutes only. | jvm | ControlsTest.digitEntry |
+| controls.input | Zero is valid for seconds but not minutes or a required move count. | jvm | ControlsTest.digitEntry |
 | controls.keep | Keep the selection and deletions across restart. | jvm | ControlsTest.legacyTimedTargetsMergeWithoutLosingSelection |
 | controls.keep | Keep the selection and deletions across restart. | jvm | ControlsTest.newlyBuiltInTimesRemainEditableWhenMigratingCustomEntries |
 | controls.keep | Keep the selection and deletions across restart. | jvm | ControlsTest.restart |
@@ -48,7 +48,8 @@ This lists expected checks. Execution evidence is separate.
 | controls.remove | Only custom entries can be edited and removed. Removing the active entry restores 5+0. | jvm | ControlsTest.onlyCustomCanBeManaged |
 | controls.stages | Only non-final move-based stages have a move limit. | jvm | ControlsTest.finalStage |
 | controls.stages | Only non-final move-based stages have a move limit. | jvm | ControlsTest.removingPeriodsKeepsOutgoingThresholdsAndClearsTheNewLast |
-| controls.summary | Show the method and all stages with side assignments. | jvm | ControlsTest.fullSummary |
+| controls.summary | Use a compact title and optional subtitle with time, sides or stage count based on the entry. | jvm | ControlsTest.compactSummary |
+| controls.summary | Use a compact title and optional subtitle with time, sides or stage count based on the entry. | jvm | ControlsTest.simpleSummary |
 | controls.symmetric | Restore original times while preserving structural edits. | jvm | ControlsTest.restoreOriginal |
 | controls.transition | Retain the transition method and locate invalid fields. | jvm | ControlsTest.stagesPersist |
 | controls.transition | Retain the transition method and locate invalid fields. | jvm | ControlsTest.switchBothWaysAndReopen |

@@ -20,6 +20,13 @@ class ControlsTest {
             defaults.take(21).joinToString(" ") { it.control.stages.single().first.label() })
     }
 
+    // behavior: controls.summary
+    @Test fun simpleSummary() {
+        assertEquals(Caption("5+0", ""), Entry("a", Control(5, 0)).display())
+        assertEquals(Caption("Club", "5+0"), Entry("a", Control(5, 0), "Club").display())
+        assertEquals(Caption("180+60 / 3+2", "Top / Bottom"), Entry("a", Control(listOf(pair))).display())
+    }
+
     // behavior: controls.identity
     @Test fun wholeReversalOnly() {
         val saved = Library().put(null, multi, "Liga")
@@ -57,10 +64,14 @@ class ControlsTest {
         assertEquals(library.custom, library.choose("swiss").custom)
     }
 
+    private fun Entry.display() = caption("${control.stages.size} stages",
+        if (control.transition == Transition.Time) "Time" else "Moves", "Unequal", "Top / Bottom")
+
     // behavior: controls.summary
-    @Test fun fullSummary() {
-        assertEquals("Top 180+60 · Bottom 3+2 · After 40\nTop 180+60 · Bottom 3+2",
-            multi.summary("Top", "Bottom", "Time") { "After $it" })
+    @Test fun compactSummary() {
+        assertEquals(Caption("180+60 / 3+2", "2 stages · Moves"), Entry("a", multi).display())
+        assertEquals(Caption("Liga", "Unequal · 2 stages"), Entry("a", multi, "Liga").display())
+        assertEquals(Caption("Grand Swiss 2025", "100+30 · 3 stages"), defaults.single { it.id == "swiss" }.display())
         assertEquals(multi, multi.toProgram().control())
     }
 
@@ -94,10 +105,10 @@ class ControlsTest {
         assertNull(NumberField.Seconds.normalize("123"))
         assertEquals("100", NumberField.Moves.normalize("100"))
         assertFalse(100 in NumberField.Moves.range)
-        assertEquals(0, bad.error)
-        assertEquals(1, bad.copy(minutes = 180).error)
-        assertEquals(0, bad.copy(seconds = 60).error)
-        assertNull(Draft(180, 60).error)
+        assertFalse(bad.isValid)
+        assertFalse(bad.copy(minutes = 180).isValid)
+        assertFalse(bad.copy(seconds = 60).isValid)
+        assertTrue(Draft(180, 60).isValid)
     }
 
     // behavior: controls.presets
@@ -138,7 +149,7 @@ class ControlsTest {
         assertEquals(Transition.Moves, initial.method)
         val invalid = initial.replace(1, PeriodDraft(Draft(1, 65)))
         assertEquals(1, invalid.invalid)
-        assertEquals(1, invalid.rows[1].error)
+        assertFalse(invalid.rows[1].isValid)
         val choice = initial.timed().replace(1, PeriodDraft(Draft(2, 5))).control()
         val file = Files.createTempFile("stages", ".bin").toFile()
         try {
@@ -153,7 +164,7 @@ class ControlsTest {
     @Test fun splitAll() {
         val base = Program().add().timed().replace(1, PeriodDraft(Draft(10, 4)))
         val split = base.toggle()
-        assertEquals(4, split.rows[1].copy(bottom = Draft(2, 65)).error)
+        assertFalse(split.rows[1].copy(bottom = Draft(2, 65)).isValid)
         assertTrue(split.rows.all { it.time == it.bottom })
         val edited = split.replace(1, split.rows[1].edit(NumberField.BottomSeconds, 8)).control()
         assertEquals(Stage(Allocation(10, 4), Allocation(10, 8)), edited.stages[1])
@@ -252,7 +263,7 @@ class ControlsTest {
             assertEquals(1, library.custom.size)
             assertEquals(Transition.Time, library.selected.transition)
             assertTrue(library.selected.stages.all { it.moves == null })
-            assertEquals("Time\n5+0 → 2+1", library.selected.summary("", "", "Time") { error("unexpected target") })
+            assertEquals(Caption("5+0", "2 stages · Time"), Entry("a", library.selected).display())
             LibraryStore(file).save(library)
             assertEquals(library, LibraryStore(file).load())
         } finally { file.delete() }

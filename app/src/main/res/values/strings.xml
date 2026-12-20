@@ -54,7 +54,6 @@
     <string name="clock_reset">Reset</string>
     <string name="cc_add">Add time</string>
     <string name="cc_remove">Remove</string>
-    <string name="cc_finish">Done</string>
     <string name="cc_by_moves">After moves</string>
     <string name="cc_by_time">On timeout</string>
     <string name="cc_moves">Moves</string>
@@ -64,7 +63,6 @@
     <string name="cc_min">min</string>
     <string name="cc_sec">s</string>
     <string name="cc_presets">Presets</string>
-    <string name="cc_set">Set</string>
     <string name="cc_stage">Stage</string>
     <string name="cc_add_stage">Add stage</string>
     <string name="cc_remove_stage">Remove stage</string>
@@ -73,8 +71,6 @@
     <string name="cc_seconds">Seconds</string>
     <string name="cc_save">Save</string>
     <string name="cc_range">Range</string>
-    <string name="cc_times">Times</string>
-    <string name="cc_removing">Remove times</string>
     <string name="cc_base">Time</string>
     <string name="cc_transition">Transition</string>
     <string name="cc_after_one">After %1$d move</string>

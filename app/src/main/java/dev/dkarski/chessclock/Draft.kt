@@ -2,7 +2,7 @@ package dev.dkarski.chessclock
 
 internal enum class NumberField(val range: IntRange, val digits: Int) {
     Minutes(1..180, 3), Seconds(0..60, 2), Moves(1..99, 3),
-    BottomMinutes(1..180, 3), BottomSeconds(0..60, 2);
+    BottomMinutes(Minutes.range, Minutes.digits), BottomSeconds(Seconds.range, Seconds.digits);
 
     fun normalize(input: String): String? {
         if (!input.all(Char::isDigit)) return null
@@ -12,11 +12,7 @@ internal enum class NumberField(val range: IntRange, val digits: Int) {
 }
 
 internal data class Draft(val minutes: Int = 5, val seconds: Int = 0) : java.io.Serializable {
-    val error get() = when {
-        minutes !in 1..180 -> 0
-        seconds !in 0..60 -> 1
-        else -> null
-    }
+    val isValid get() = minutes in NumberField.Minutes.range && seconds in NumberField.Seconds.range
 }
 
 internal data class PeriodDraft(
@@ -25,8 +21,8 @@ internal data class PeriodDraft(
     val bottom: Draft? = null,
     val original: Draft? = null
 ) : java.io.Serializable {
-    // Fields 0/1 are the common or top allocation, 2 is shared, 3/4 are the bottom allocation.
-    val error get() = time.error ?: bottom?.error?.plus(3) ?: if (moves != null && moves !in 1..99) 2 else null
+    val isValid get() = time.isValid && bottom?.isValid != false &&
+        (moves == null || moves in NumberField.Moves.range)
 
     fun value(field: NumberField): Int = when (field) {
         NumberField.Minutes -> time.minutes
@@ -67,7 +63,7 @@ internal data class Program(
     val invalid get() = rows.indices.firstOrNull { i ->
         val row = rows[i]
         val needsTarget = method == Transition.Moves && i < rows.lastIndex
-        row.error != null || needsTarget != (row.moves != null)
+        !row.isValid || needsTarget != (row.moves != null)
     } ?: -1
 
     fun withTransitions(source: Program): Program {
@@ -96,4 +92,12 @@ internal data class Program(
     }
 
     fun control() = Control(rows.map { it.stage() }, method)
+}
+
+internal fun Control.toProgram(): Program {
+    fun Allocation.draft() = Draft(minutes, seconds)
+    return Program(stages.map {
+        val time = it.first.draft()
+        if (asymmetric) PeriodDraft(time, it.moves, it.second.draft(), time) else PeriodDraft(time, it.moves)
+    }, transition)
 }
