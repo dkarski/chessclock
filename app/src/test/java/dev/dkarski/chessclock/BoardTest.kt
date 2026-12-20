@@ -1,6 +1,7 @@
 package dev.dkarski.chessclock
 
 import dev.dkarski.chessclock.ui.displayTime
+import dev.dkarski.chessclock.ui.inEdgeStrip
 import dev.dkarski.chessclock.ui.isContact
 import org.junit.Assert.*
 import org.junit.Test
@@ -29,5 +30,13 @@ class BoardTest {
         assertFalse(isContact(true, true))
         assertFalse(isContact(true, false))
         assertFalse(isContact(false, false))
+    }
+
+    // behavior: board.fullscreen
+    @Test fun edgeSwipeIsNotAMove() {
+        assertTrue(inEdgeStrip(390f, 400f, 24f))
+        assertFalse(inEdgeStrip(370f, 400f, 24f))
+        // Without full screen no strip is reserved.
+        assertFalse(inEdgeStrip(399f, 400f, 0f))
     }
 }

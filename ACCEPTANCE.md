@@ -15,6 +15,7 @@ This lists expected checks. Execution evidence is separate.
 | board.delay | Simple Delay shows spare delay until spent whatever the move counter shows; other modes keep one counter. | jvm | BoardDigitsTest.simpleDelayShowsSpareDelayUntilSpent |
 | board.digits | 99:59, 100:00 and 181:00 fit both faces in full seconds without changing accounting. | jvm | BoardDigitsTest.asymmetricFacesShowTheirOwnLongTimes |
 | board.digits | 99:59, 100:00 and 181:00 fit both faces in full seconds without changing accounting. | jvm | BoardDigitsTest.threeDigitMinutesFitBothFaces |
+| board.fullscreen | Full screen keeps the bars hidden in every phase without moving the faces; a swipe from the screen edge is not a move. | jvm | BoardTest.edgeSwipeIsNotAMove |
 | board.highlight | Line, frame and inversion mark the side that is counting or resumes, also on pause; line is the default. | jvm | HighlightTest.lineIsTheDefaultAndThePausedSideIsMarked |
 | board.input | Only new pointer contacts trigger a move. | jvm | BoardTest.onlyDown |
 | board.interrupt | Interruptions freeze both clocks until explicit resume. | jvm | InterruptionTest.noAutomaticRestart |

@@ -141,4 +141,5 @@
     <string name="cc_sound">Dźwięk</string>
     <string name="cc_sound_on">Dźwięk włączony</string>
     <string name="cc_sound_off">Dźwięk wyłączony</string>
+    <string name="cc_fullscreen">Pełny ekran</string>
 </resources>

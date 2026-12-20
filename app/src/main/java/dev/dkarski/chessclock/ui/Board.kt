@@ -68,23 +68,32 @@ internal fun digitWidthFraction(length: Int) = minOf(.365f, 1.53f / length)
 
 internal fun barHeight(width: Dp) = maxOf(54.dp, width * .17f)
 
+/** With hidden bars the system takes a swipe from the screen edge. The outer strip of a face is local bottom. */
+internal fun inEdgeStrip(y: Float, height: Float, strip: Float) = strip > 0f && y > height - strip
+
 internal fun isContact(wasDown: Boolean, pressed: Boolean) = !wasDown && pressed
 
+/**
+ * System bars follow the preference for as long as the board is on screen, in every phase, so the faces and the bar
+ * never change position between play, pause and the end of a game. The screen stays awake only while running.
+ */
 @Composable
-private fun PlayingWindow(running: Boolean) {
+private fun PlayingWindow(running: Boolean, fullScreen: Boolean) {
     val window = (LocalContext.current as? Activity)?.window
     val view = LocalView.current
-    DisposableEffect(running, window, view) {
+    DisposableEffect(running, view) {
+        if (running) view.keepScreenOn = true
+        onDispose { if (running) view.keepScreenOn = false }
+    }
+    DisposableEffect(fullScreen, window) {
         val bars = window?.insetsController
         val old = bars?.systemBarsBehavior
-        if (running) {
-            view.keepScreenOn = true
+        if (fullScreen) {
             bars?.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             bars?.hide(WindowInsets.Type.systemBars())
-        }
+        } else bars?.show(WindowInsets.Type.systemBars())
         onDispose {
-            if (running) {
-                view.keepScreenOn = false
+            if (fullScreen) {
                 bars?.show(WindowInsets.Type.systemBars())
                 if (old != null) bars.systemBarsBehavior = old
             }
@@ -95,7 +104,8 @@ private fun PlayingWindow(running: Boolean) {
 @Composable
 internal fun Board(state: MutableState<Match>, settings: () -> Unit, session: Session? = null, choose: () -> Unit = {},
                    display: MoveDisplay = MoveDisplay.Off, highlight: Highlight = Highlight.Line,
-                   undoEnabled: Boolean = false, sound: Boolean = true, onSound: () -> Unit = {}) {
+                   undoEnabled: Boolean = false, sound: Boolean = true, fullScreen: Boolean = true,
+                   onSound: () -> Unit = {}) {
     val match = state.value
     fun update(value: Match) { session?.update(value) ?: run { state.value = value } }
     val anchor = match.clock
@@ -115,7 +125,7 @@ internal fun Board(state: MutableState<Match>, settings: () -> Unit, session: Se
     }
     val clock = anchor.at(now)
     val running = clock.phase == Phase.Running
-    PlayingWindow(running)
+    PlayingWindow(running, fullScreen)
     val owner = LocalContext.current as? LifecycleOwner
     fun interrupt() { update(state.value.interrupt(uptimeMillis())) }
     DisposableEffect(owner, state) {
@@ -155,7 +165,8 @@ internal fun Board(state: MutableState<Match>, settings: () -> Unit, session: Se
                 }
                 val pending = delayIndicator(clock, i, now)
                 Face(clock, now, i, if (show) clock.moveCount(i) else null, pending, Modifier.weight(1f).fillMaxWidth(),
-                    highlight, clock.side == i, if (running) 0.dp else bar / 2) { time ->
+                    highlight, clock.side == i, if (running) 0.dp else bar / 2,
+                    edgeStrip = if (fullScreen) 24.dp else 0.dp) { time ->
                     update(state.value.down(i, time))
                 }
             }
@@ -227,7 +238,8 @@ private fun Control(icon: Int, label: Int, modifier: Modifier, click: () -> Unit
 
 @Composable
 internal fun Face(clock: Clock, now: Long, i: Int, counter: String?, pending: String?, modifier: Modifier,
-                  highlight: Highlight, marked: Boolean, barEdge: Dp, preview: Boolean = false, press: (Long) -> Unit = {}) {
+                  highlight: Highlight, marked: Boolean, barEdge: Dp, preview: Boolean = false, edgeStrip: Dp = 0.dp,
+                  press: (Long) -> Unit = {}) {
     val active = clock.side == i
     val inverse = marked && highlight == Highlight.Inverse
     val ink = if (inverse) Color.White else Color.Black
@@ -241,12 +253,13 @@ internal fun Face(clock: Clock, now: Long, i: Int, counter: String?, pending: St
     val face = modifier.rotate(if (i == 0) 180f else 0f)
         .background(if (inverse) Color.Black else Color.White)
         .drawBehind { if (marked) drawMark(highlight, barEdge.toPx()) }
-        .pointerInput(Unit) {
+        .pointerInput(edgeStrip) {
             if (preview) return@pointerInput
             awaitPointerEventScope {
                 while (true) {
                     for (change in awaitPointerEvent().changes) {
-                        if (isContact(change.previousPressed, change.pressed)) latest(change.uptimeMillis)
+                        if (isContact(change.previousPressed, change.pressed) &&
+                            !inEdgeStrip(change.position.y, size.height.toFloat(), edgeStrip.toPx())) latest(change.uptimeMillis)
                     }
                 }
             }

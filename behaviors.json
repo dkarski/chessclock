@@ -35,6 +35,7 @@
   {"id":"board.preview","expect":"Arrows cycle the style on a fixed marked face; confirm saves and Back discards the draft, also on re-entry.","requires":["jvm"]},
   {"id":"board.counter","expect":"The counter shows moves over the cumulative target in non-final stages, only the total in the last stage and reaches 396 with four thresholds.","requires":["jvm"]},
   {"id":"board.undo","expect":"With undo on, the paused bar offers earlier moves without running the clock; turning it off keeps history.","requires":["jvm"]},
+  {"id":"board.fullscreen","expect":"Full screen keeps the bars hidden in every phase without moving the faces; a swipe from the screen edge is not a move.","requires":["jvm"]},
   {"id":"board.interrupt","expect":"Interruptions freeze both clocks until explicit resume.","requires":["jvm"]},
   {"id":"board.reset","expect":"Confirmed reset returns to readiness with the selected preset.","requires":["jvm"]},
   {"id":"board.play","expect":"Start, pass, pause and resume on the board.","requires":["jvm"]},

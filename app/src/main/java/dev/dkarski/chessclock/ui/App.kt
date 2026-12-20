@@ -60,6 +60,7 @@ fun App(
     val store = remember(context) { SettingsStore(context) }
     var display by remember(store) { mutableStateOf(store.moveDisplay) }
     var undo by remember(store) { mutableStateOf(store.undo) }
+    var fullScreen by remember(store) { mutableStateOf(store.fullScreen) }
     var sound by remember(store) { mutableStateOf(store.sound) }
     var highlight by remember(store) { mutableStateOf(store.highlight) }
     // Unsaved choice of the preview; Back drops it, so a later visit starts from the saved style.
@@ -94,7 +95,7 @@ fun App(
     Surface(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), color = MaterialTheme.colorScheme.background) {
         screenStates.SaveableStateProvider(screen.name) {
             when (screen) {
-                Screen.Home -> Board(session.state, { screen = Screen.Settings }, session, choose, display, highlight, undo, sound) {
+                Screen.Home -> Board(session.state, { screen = Screen.Settings }, session, choose, display, highlight, undo, sound, fullScreen) {
                     sound = !sound
                     store.sound = sound
                 }
@@ -137,6 +138,8 @@ fun App(
                             value = stringResource(display.label()))
                         DottedDivider()
                         SettingsSwitchRow(stringResource(R.string.cc_undo_option), undo) { undo = it; store.undo = it }
+                        DottedDivider()
+                        SettingsSwitchRow(stringResource(R.string.cc_fullscreen), fullScreen) { fullScreen = it; store.fullScreen = it }
                         DottedDivider()
                     }
                 }

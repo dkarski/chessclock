@@ -34,6 +34,11 @@ class SettingsStore(context: Context) {
         get() = prefs.getBoolean("sound", true)
         set(value) = prefs.edit().putBoolean("sound", value).apply()
 
+    /** Hide the system bars on the board in every phase. Off keeps them visible in every phase. */
+    var fullScreen: Boolean
+        get() = prefs.getBoolean("fullScreen", true)
+        set(value) = prefs.edit().putBoolean("fullScreen", value).apply()
+
     /** Global timing mode. It seeds a new session; a saved game keeps the mode it started with. */
     var mode: Mode
         get() = Mode.entries.firstOrNull { it.name == prefs.getString("mode", null) } ?: Mode.Fischer
