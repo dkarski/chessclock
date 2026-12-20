@@ -22,7 +22,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.material3.IconButton
+import dev.dkarski.chessclock.ui.components.HeaderIcon
 import com.mudita.mmd.components.switcher.SwitchMMD
 import dev.dkarski.ink.ui.DottedDivider
 
@@ -34,10 +35,16 @@ internal fun TimeEditor(back: () -> Unit, error: Boolean, save: (Control) -> Uni
     var stageDraft by rememberSaveable { mutableStateOf<Program?>(null) }
     var transitionDraft by rememberSaveable { mutableStateOf<Program?>(null) }
     var editing by rememberSaveable { mutableStateOf<NumberField?>(null) }
+    var transitionChosen by rememberSaveable { mutableStateOf(false) }
     val detail = stageDraft != null
     val inTransition = transitionDraft != null
     val draft = transitionDraft ?: stageDraft ?: program
-    val index = if (detail) selectedStage else 0
+    val addingTransition = inTransition && !detail
+    val index = when {
+        addingTransition -> program.rows.lastIndex
+        detail -> selectedStage
+        else -> 0
+    }
     val current = draft.rows[index]
     val multiple = draft.rows.size > 1
     val stageTitle = stringResource(R.string.cc_stage) + " " + (index + 1)
@@ -55,14 +62,24 @@ internal fun TimeEditor(back: () -> Unit, error: Boolean, save: (Control) -> Uni
         val context = listOf(if (multiple) stageTitle else "", side).filter { it.isNotEmpty() }.joinToString(" · ")
         NumberEditor(field, current.value(field), context, { editing = null }) { value ->
             val changed = draft.replace(index, current.edit(field, value))
-            if (inTransition) transitionDraft = changed else update(changed)
+            if (inTransition) {
+                transitionDraft = changed
+                if (addingTransition && !transitionChosen) {
+                    transitionDraft = changed.copy(method = Transition.Moves)
+                    transitionChosen = true
+                }
+            } else update(changed)
             editing = null
         }
         return
     }
     if (inTransition) {
-        TransitionEditor(draft, index, { transitionDraft = it }, { editing = NumberField.Moves },
-            { transitionDraft = null }, { update(draft); transitionDraft = null })
+        TransitionEditor(draft, index, addingTransition, !addingTransition || transitionChosen, { transitionChosen = true; transitionDraft = it },
+            { editing = NumberField.Moves }, { transitionDraft = null }) {
+            if (addingTransition) selectedStage = draft.rows.lastIndex
+            stageDraft = draft
+            transitionDraft = null
+        }
         return
     }
     val up: () -> Unit = {
@@ -79,16 +96,33 @@ internal fun TimeEditor(back: () -> Unit, error: Boolean, save: (Control) -> Uni
         else -> stringResource(R.string.cc_add)
     }
     val overview = multiple && !detail
-    SecondaryLayout(title, up) { padding ->
+    SecondaryLayout(title, up, actions = {
+        if (!overview && !showPresets) {
+            IconButton(onClick = { showPresets = true }) {
+                Icon(painterResource(R.drawable.ic_time_presets), stringResource(R.string.cc_presets),
+                    modifier = Modifier.size(HeaderIcon))
+            }
+        }
+    }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 12.dp).padding(bottom = 10.dp)) {
             if (error) TextMMD(stringResource(R.string.cc_error))
             if (showPresets) {
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(top = 10.dp)) {
-                    ControlGrid(presets, null, false, save)
+                    ControlGrid(presets, null, false) { preset ->
+                        val time = preset.stages.single().first
+                        val value = Draft(time.minutes, time.seconds)
+                        update(draft.replace(index, current.copy(time = value,
+                            bottom = current.bottom?.let { value }, original = current.original?.let { value })))
+                        showPresets = false
+                    }
                 }
                 return@Column
             }
-            if (!detail) SplitRow(program.split) { program = program.toggle() }
+            if (!detail) {
+                Spacer(Modifier.height(10.dp))
+                SplitRow(program.split) { program = program.toggle() }
+                DottedDivider()
+            }
             val listScroll = if (overview) scroll else rememberScrollState()
             LaunchedEffect(overview, program.rows.size) {
                 if (overview && selectedStage == program.rows.lastIndex && selectedStage > 1)
@@ -121,23 +155,17 @@ internal fun TimeEditor(back: () -> Unit, error: Boolean, save: (Control) -> Uni
                             style = MaterialTheme.typography.bodyLarge)
                     }
                 }
-                if (!detail && program.rows.size < 5) {
-                    Spacer(Modifier.height(12.dp))
-                    TextAction(stringResource(R.string.cc_add_stage), Modifier.fillMaxWidth(), "+") {
-                        selectedStage = program.rows.size
-                        stageDraft = program.add()
-                    }
+            }
+            if (!detail && program.rows.size < 5) {
+                TextAction(stringResource(R.string.cc_add_stage), Modifier.fillMaxWidth(), "+") {
+                    transitionChosen = false
+                    transitionDraft = program.add()
                 }
             }
             if (detail && index == program.rows.lastIndex) {
                 TextAction(stringResource(R.string.cc_remove_stage), Modifier.fillMaxWidth(), "−") {
                     program = program.remove()
                     stageDraft = null
-                }
-            }
-            if (!detail && !multiple && !program.split) {
-                TextAction(stringResource(R.string.cc_presets), Modifier.fillMaxWidth(), underline = true) {
-                    showPresets = true
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -155,18 +183,15 @@ internal fun TimeEditor(back: () -> Unit, error: Boolean, save: (Control) -> Uni
 
 @Composable
 private fun TextAction(
-    label: String, modifier: Modifier, symbol: String? = null, underline: Boolean = false, click: () -> Unit
+    label: String, modifier: Modifier, symbol: String, click: () -> Unit
 ) {
     Row(modifier.heightIn(min = 48.dp)
         .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = click),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-        if (symbol != null) {
-            TextMMD(symbol, fontSize = 24.sp, modifier = Modifier.clearAndSetSemantics {})
-            Spacer(Modifier.width(6.dp))
-        }
+        TextMMD(symbol, fontSize = 24.sp, modifier = Modifier.clearAndSetSemantics {})
+        Spacer(Modifier.width(6.dp))
         TextMMD(label, style = MaterialTheme.typography.labelLarge,
-            fontWeight = if (underline) FontWeight.Normal else FontWeight.Bold,
-            textDecoration = if (underline) TextDecoration.Underline else TextDecoration.None)
+            fontWeight = FontWeight.Bold)
     }
 }
 
@@ -193,15 +218,29 @@ private fun ValueRow(label: String, value: String, click: () -> Unit) {
 
 @Composable
 private fun AllocationRows(time: Draft, side: String, bottom: Boolean, edit: (NumberField) -> Unit) {
+    Spacer(Modifier.height(12.dp))
     if (side.isNotEmpty()) {
-        TextMMD(side, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Black,
-            modifier = Modifier.padding(top = 1.dp).semantics { heading() })
+        TextMMD(side, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black,
+            modifier = Modifier.padding(bottom = 6.dp).semantics { heading() })
     }
-    ValueRow(stringResource(R.string.cc_base), "${time.minutes} " + stringResource(R.string.cc_min)) {
-        edit(if (bottom) NumberField.BottomMinutes else NumberField.Minutes)
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        TimeField(stringResource(R.string.cc_base), "${time.minutes} " + stringResource(R.string.cc_min)) {
+            edit(if (bottom) NumberField.BottomMinutes else NumberField.Minutes)
+        }
+        TimeField(stringResource(R.string.cc_extra), "${time.seconds} " + stringResource(R.string.cc_sec)) {
+            edit(if (bottom) NumberField.BottomSeconds else NumberField.Seconds)
+        }
     }
-    ValueRow(stringResource(R.string.cc_extra), "${time.seconds} " + stringResource(R.string.cc_sec)) {
-        edit(if (bottom) NumberField.BottomSeconds else NumberField.Seconds)
+}
+
+@Composable
+private fun RowScope.TimeField(label: String, value: String, click: () -> Unit) {
+    Column(Modifier.weight(1f).fillMaxHeight().heightIn(min = 84.dp)
+        .border(1.dp, MaterialTheme.colorScheme.onSurface, MaterialTheme.shapes.small)
+        .actionRow(click).padding(horizontal = 8.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
+        TextMMD(label, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+        TextMMD(value, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -260,36 +299,41 @@ private fun StageSummary(index: Int, row: PeriodDraft, method: Transition, edit:
 
 @Composable
 private fun TransitionEditor(
-    draft: Program, index: Int, change: (Program) -> Unit, editMoves: () -> Unit,
+    draft: Program, index: Int, adding: Boolean, chosen: Boolean, change: (Program) -> Unit, editMoves: () -> Unit,
     cancel: () -> Unit, save: () -> Unit
 ) {
     BackHandler(onBack = cancel)
-    SecondaryLayout(stringResource(R.string.cc_transition), cancel) { padding ->
+    val title = if (adding) stringResource(R.string.cc_to_stage, index + 2) else stringResource(R.string.cc_transition)
+    SecondaryLayout(title, cancel) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 12.dp, vertical = 10.dp)) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 TextMMD(stringResource(R.string.cc_all_stages), style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Black, modifier = Modifier.padding(vertical = 10.dp))
                 for (method in Transition.entries) {
-                    val active = draft.method == method
-                    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                        .selectable(active, interactionSource = null, indication = null, role = Role.RadioButton,
-                            onClick = { change(draft.copy(method = method)) }),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        TextMMD(stringResource(if (method == Transition.Moves) R.string.cc_by_moves else R.string.cc_by_time),
-                            modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = if (active) FontWeight.Bold else FontWeight.Normal)
-                        if (active) TextMMD("✓", fontSize = 22.sp, modifier = Modifier.clearAndSetSemantics {})
+                    val active = chosen && draft.method == method
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.weight(1f).heightIn(min = 52.dp)
+                            .selectable(active, interactionSource = null, indication = null, role = Role.RadioButton,
+                                onClick = { change(draft.copy(method = method)) }),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            TextMMD(transitionText(draft.rows[index], method),
+                                modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Normal)
+                            if (active) TextMMD("✓", fontSize = 22.sp, modifier = Modifier.clearAndSetSemantics {})
+                        }
+                        if (method == Transition.Moves) {
+                            IconButton(onClick = editMoves) {
+                                Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.cc_moves))
+                            }
+                        } else Spacer(Modifier.width(48.dp))
                     }
                 }
-                Spacer(Modifier.height(16.dp))
-                TextMMD(stringResource(R.string.cc_stage) + " " + (index + 1),
-                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
-                ValueRow(stringResource(R.string.cc_moves), requireNotNull(draft.rows[index].moves).toString(), editMoves)
-                if (draft.method == Transition.Time) {
+                if (chosen && draft.method == Transition.Time) {
+                    Spacer(Modifier.height(16.dp))
                     TextMMD(stringResource(R.string.cc_manual), style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            AppButton(stringResource(R.string.cc_save), save)
+            AppButton(stringResource(if (adding) R.string.cc_continue else R.string.cc_save), save, enabled = chosen)
         }
     }
 }

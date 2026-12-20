@@ -84,4 +84,6 @@
     <string name="cc_save_stage">Save stage</string>
     <string name="cc_all_stages">Method for all stages</string>
     <string name="cc_manual">Players check the move count. Both clocks advance when one runs out of time.</string>
+    <string name="cc_to_stage">Transition to stage %1$d</string>
+    <string name="cc_continue">Next</string>
 </resources>

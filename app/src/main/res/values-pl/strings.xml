@@ -82,4 +82,6 @@
     <string name="cc_save_stage">Zapisz etap</string>
     <string name="cc_all_stages">Metoda dla wszystkich etapów</string>
     <string name="cc_manual">Gracze sprawdzają liczbę ruchów. Oba zegary przechodzą dalej, gdy jednemu z graczy skończy się czas.</string>
+    <string name="cc_to_stage">Przejście do etapu %1$d</string>
+    <string name="cc_continue">Dalej</string>
 </resources>
