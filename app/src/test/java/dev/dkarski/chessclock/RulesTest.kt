@@ -88,6 +88,17 @@ class RulesTest {
     ), transition = Transition.Time)
 
     // behavior: clock.period
+    @Test fun manualMoveTargetDoesNotAdvanceTimedStages() {
+        for (target in listOf(1, 99)) {
+            val clock = timed.copy(stages = listOf(timed.stages.first().copy(moves = target)) + timed.stages.drop(1))
+            val afterMove = clock.press(1, 0).press(0, 1000)
+            assertEquals(listOf(1, 0), afterMove.moves)
+            assertEquals(listOf(0, 0), afterMove.at(120999).periods)
+            assertEquals(listOf(1, 1), afterMove.at(121000).periods)
+        }
+    }
+
+    // behavior: clock.period
     @Test fun carryBothSides() {
         val start = timed.press(1, 0)
         val period = start.at(60000)

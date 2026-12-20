@@ -23,6 +23,7 @@ This lists expected checks. Execution evidence is separate.
 | clock.moves | Each player keeps unused time across individual move thresholds. | jvm | RulesTest.independentThresholds |
 | clock.pause | Pause freezes the turn without awarding time. | jvm | ClockTest.interruption |
 | clock.period | At intermediate timeout both players receive their next allocation without changing turns. | jvm | RulesTest.carryBothSides |
+| clock.period | At intermediate timeout both players receive their next allocation without changing turns. | jvm | RulesTest.manualMoveTargetDoesNotAdvanceTimedStages |
 | clock.sides | Players have independent time and delay grants. | jvm | RulesTest.separateGrants |
 | clock.stagebonus | The next move gets the new increment once. | jvm | RulesTest.nextMoveBonus |
 | clock.start | First contact starts only the opponent. | jvm | ClockTest.start |

@@ -81,7 +81,6 @@
     <string name="cc_after_n">After %1$d moves</string>
     <string name="cc_end">Until game end</string>
     <string name="cc_save_stage">Save stage</string>
-    <string name="cc_all_stages">Method for all stages</string>
     <string name="cc_manual">Both clocks advance when either player runs out of time. Players check the move target manually. It does not trigger a stage change.</string>
     <string name="cc_to_stage">Transition to stage %1$d</string>
     <string name="cc_continue">Next</string>
@@ -89,4 +88,9 @@
     <string name="cc_delay">Delay</string>
     <string name="cc_select">Select</string>
     <string name="cc_manual_moves">Manual move target</string>
+    <string name="cc_select_stages">Select stages</string>
+    <string name="cc_method">Method</string>
+    <string name="cc_change_method">Change method?</string>
+    <string name="cc_method_effect">“%1$s” will apply to all stages when you save this stage. Move targets will be kept.</string>
+    <string name="cc_apply_all">Apply to all stages</string>
 </resources>
