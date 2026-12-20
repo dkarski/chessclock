@@ -144,7 +144,7 @@
     <string name="cc_sound_on">Sound on</string>
     <string name="cc_sound_off">Sound off</string>
     <string name="cc_fullscreen">Full screen</string>
-    <string name="cc_tones">Sounds</string>
+    <string name="cc_tones">Tones</string>
     <string name="cc_done">Done</string>
     <string name="tone_move">Move</string>
     <string name="tone_end">Time out</string>

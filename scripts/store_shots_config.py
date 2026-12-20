@@ -67,6 +67,6 @@ SHOTS = [
     dict(name='03-times', reset=dict(language='en'), prepare=own_times, steps=[lambda ui: ui.tap('Time control*')]),
     dict(name='04-game-options', reset=dict(language='en'),
          steps=[lambda ui: ui.tap('Settings'), lambda ui: ui.tap('Game options')]),
-    dict(name='05-sounds', reset=dict(language='en'),
-         steps=[lambda ui: ui.tap('Settings'), lambda ui: ui.tap('Sounds')]),
+    dict(name='05-tones', reset=dict(language='en'),
+         steps=[lambda ui: ui.tap('Settings'), lambda ui: ui.tap('Tones')]),
 ]
