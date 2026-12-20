@@ -8,6 +8,10 @@ This lists expected checks. Execution evidence is separate.
 | app.bootstrap | ChessClock uses dev.dkarski.chessclock with separate debug and test packages. | jvm | ProjectTest.ChessClock has a separate test install |
 | app.catalog | The catalog exposes ChessClock project checks by stable ID. | jvm | ProjectTest.project checks are discoverable by ID |
 | app.icon | The adaptive icon uses the framed ChessClock face and a separate matching frameless monochrome layer. | jvm | ProjectTest.launcher and monochrome share the clock face |
+| board.delay | Simple Delay shows spare delay until spent whatever the move counter shows; other modes keep one counter. | jvm | BoardDigitsTest.otherModesKeepOneCounter |
+| board.delay | Simple Delay shows spare delay until spent whatever the move counter shows; other modes keep one counter. | jvm | BoardDigitsTest.simpleDelayShowsSpareDelayUntilSpent |
+| board.digits | 99:59, 100:00 and 181:00 fit both faces in full seconds without changing accounting. | jvm | BoardDigitsTest.asymmetricFacesShowTheirOwnLongTimes |
+| board.digits | 99:59, 100:00 and 181:00 fit both faces in full seconds without changing accounting. | jvm | BoardDigitsTest.threeDigitMinutesFitBothFaces |
 | board.input | Only new pointer contacts trigger a move. | jvm | BoardTest.onlyDown |
 | board.interrupt | Interruptions freeze both clocks until explicit resume. | jvm | InterruptionTest.noAutomaticRestart |
 | board.play | Start, pass, pause and resume on the board. | jvm | BoardTest.play |

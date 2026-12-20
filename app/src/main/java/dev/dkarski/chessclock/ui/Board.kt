@@ -49,6 +49,17 @@ internal fun displayTime(ms: Long): String {
     return "${seconds / 60}:" + (seconds % 60).toString().padStart(2, '0')
 }
 
+/** Whole seconds of delay still to spend, rounded up like the main digits; blank once spent. */
+internal fun delayText(ms: Long) = if (ms > 0) "+" + (ms + 999) / 1000 else null
+
+/** Only Simple Delay shows spare delay, on the side that is counting, whatever the move counter shows. */
+internal fun delayIndicator(clock: Clock, side: Int, now: Long): String? =
+    if (clock.mode == Mode.SimpleDelay && clock.side == side &&
+        (clock.phase == Phase.Running || clock.phase == Phase.Paused)) delayText(clock.delayRemaining(now)) else null
+
+/** Share of the face width for one character; monospace digits are about 0.6 em wide, so six fit with room. */
+internal fun digitWidthFraction(length: Int) = minOf(.365f, 1.53f / length)
+
 internal fun isContact(wasDown: Boolean, pressed: Boolean) = !wasDown && pressed
 
 @Composable
@@ -88,7 +99,9 @@ internal fun Board(state: MutableState<Match>, settings: () -> Unit, session: Se
             if (!firstTick || left == 0L) session?.checkpoint(anchor, now)
             firstTick = false
             if (left == 0L) break
-            delay((left - 1) % 1000 + 1)
+            val wait = (left - 1) % 1000 + 1
+            val pending = if (anchor.mode == Mode.SimpleDelay) anchor.delayRemaining(now) else 0L
+            delay(if (pending > 0) minOf(wait, (pending - 1) % 1000 + 1) else wait)
         }
     }
     val clock = anchor.at(now)
@@ -131,7 +144,8 @@ internal fun Board(state: MutableState<Match>, settings: () -> Unit, session: Se
                     MoveDisplay.Always -> clock.phase == Phase.Running || clock.phase == Phase.Paused
                     MoveDisplay.Paused -> clock.phase == Phase.Paused
                 }
-                Face(clock, now, i, if (show) clock.moveCount(i) else null, Modifier.weight(1f).fillMaxWidth()) { time ->
+                val pending = delayIndicator(clock, i, now)
+                Face(clock, now, i, if (show) clock.moveCount(i) else null, pending, Modifier.weight(1f).fillMaxWidth()) { time ->
                     update(state.value.down(i, time))
                 }
             }
@@ -190,12 +204,13 @@ private fun Control(icon: Int, label: Int, modifier: Modifier, click: () -> Unit
 }
 
 @Composable
-private fun Face(clock: Clock, now: Long, i: Int, counter: String?, modifier: Modifier, press: (Long) -> Unit) {
+private fun Face(clock: Clock, now: Long, i: Int, counter: String?, pending: String?, modifier: Modifier, press: (Long) -> Unit) {
     val active = clock.side == i
     val ink = if (active) Color.White else Color.Black
     val label = stringResource(if (i == 0) R.string.clock_top else R.string.clock_bottom)
     val time = displayTime(clock.remaining(i, now))
     val counterLabel = stringResource(R.string.cc_moves)
+    val delayLabel = stringResource(R.string.cc_delay)
     val flagged = active && clock.phase == Phase.End
     val expired = stringResource(R.string.clock_expired)
     val latest by rememberUpdatedState(press)
@@ -210,19 +225,22 @@ private fun Face(clock: Clock, now: Long, i: Int, counter: String?, modifier: Mo
                 }
             }
         }.clearAndSetSemantics {
-            contentDescription = "$label $time" + (counter?.let { ", $counterLabel $it" } ?: "") + if (flagged) " $expired" else ""
+            contentDescription = "$label $time" + (counter?.let { ", $counterLabel $it" } ?: "") +
+                (pending?.let { ", $delayLabel $it" } ?: "") + if (flagged) " $expired" else ""
             if (clock.phase == Phase.Ready || (active && clock.phase == Phase.Running)) {
                 role = Role.Button
                 onClick { latest(uptimeMillis()); true }
             }
         }
     BoxWithConstraints(face, contentAlignment = Alignment.Center) {
-        val size = minOf(maxWidth * minOf(.365f, 1.53f / time.length), maxHeight * .54f)
+        val size = minOf(maxWidth * digitWidthFraction(time.length), maxHeight * .54f)
         val font = with(androidx.compose.ui.platform.LocalDensity.current) { size.toSp() }
         androidx.compose.material3.Text(time, color = ink, fontFamily = FontFamily.Monospace,
             fontWeight = FontWeight.Bold, fontSize = font, lineHeight = font, maxLines = 1)
         if (counter != null) TextMMD(counter, color = ink, fontSize = 18.sp,
             modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = 8.dp, end = 16.dp))
+        if (pending != null) TextMMD(pending, color = ink, fontSize = 18.sp,
+            modifier = Modifier.align(Alignment.BottomStart).padding(bottom = 8.dp, start = 16.dp))
         if (flagged) TextMMD("⚑", color = ink, fontSize = 24.sp,
             modifier = Modifier.align(Alignment.TopCenter).padding(top = 29.dp))
     }

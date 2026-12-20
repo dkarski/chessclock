@@ -29,6 +29,8 @@
   {"id":"clock.sides","expect":"Players have independent time and delay grants.","requires":["jvm"]},
   {"id":"clock.delay","expect":"Each move consumes its own delay before charging main time.","requires":["jvm"]},
   {"id":"clock.delaypause","expect":"Pausing preserves unused delay even with little main time left.","requires":["jvm"]},
+  {"id":"board.digits","expect":"99:59, 100:00 and 181:00 fit both faces in full seconds without changing accounting.","requires":["jvm"]},
+  {"id":"board.delay","expect":"Simple Delay shows spare delay until spent whatever the move counter shows; other modes keep one counter.","requires":["jvm"]},
   {"id":"board.interrupt","expect":"Interruptions freeze both clocks until explicit resume.","requires":["jvm"]},
   {"id":"board.reset","expect":"Confirmed reset returns to readiness with the selected preset.","requires":["jvm"]},
   {"id":"board.play","expect":"Start, pass, pause and resume on the board.","requires":["jvm"]},
