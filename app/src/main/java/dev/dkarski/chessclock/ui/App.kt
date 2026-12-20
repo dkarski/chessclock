@@ -34,14 +34,14 @@ import dev.dkarski.chessclock.R
 import dev.dkarski.chessclock.data.AppLanguages
 import dev.dkarski.chessclock.ui.components.SecondaryLayout
 
-enum class Screen { Home, Controls, Settings, GameOptions, Mode, Highlight, Counter, Language, About, AboutPrivacy, AboutTerms, AboutLicenses, TipJar }
+enum class Screen { Home, Controls, Settings, Tones, GameOptions, Warning, Mode, Highlight, Counter, Language, About, AboutPrivacy, AboutTerms, AboutLicenses, TipJar }
 
 /** Where Back goes from each screen; null = leave the app. Add domain screens here. */
 internal fun Screen.parent(): Screen? = when (this) {
     Screen.Home -> null
     Screen.Controls, Screen.Settings -> Screen.Home
-    Screen.GameOptions, Screen.Language, Screen.About -> Screen.Settings
-    Screen.Mode, Screen.Highlight, Screen.Counter -> Screen.GameOptions
+    Screen.GameOptions, Screen.Language, Screen.About, Screen.Tones -> Screen.Settings
+    Screen.Mode, Screen.Highlight, Screen.Counter, Screen.Warning -> Screen.GameOptions
     Screen.TipJar -> if (AppConfig.TIP_JAR_IN_ABOUT) Screen.About else Screen.Settings
     Screen.AboutPrivacy, Screen.AboutTerms, Screen.AboutLicenses -> Screen.About
 }
@@ -65,7 +65,11 @@ fun App(
     var highlight by remember(store) { mutableStateOf(store.highlight) }
     // Unsaved choice of the preview; Back drops it, so a later visit starts from the saved style.
     var draft by remember { mutableStateOf<Highlight?>(null) }
-    val session = rememberSession(store.mode) ?: return
+    var moveTone by remember(store) { mutableStateOf(store.moveTone) }
+    var endTone by remember(store) { mutableStateOf(store.endTone) }
+    var toneDraft by remember { mutableStateOf<ToneDraft?>(null) }
+    val bank = rememberSoundBank()
+    val session = rememberSession(store.mode, store.warning) ?: return
     var screen by rememberSaveable { mutableStateOf(Screen.Home) }
     val screenStates = rememberSaveableStateHolder()
     var origin by rememberSaveable { mutableStateOf(Screen.Home) }
@@ -95,7 +99,8 @@ fun App(
     Surface(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), color = MaterialTheme.colorScheme.background) {
         screenStates.SaveableStateProvider(screen.name) {
             when (screen) {
-                Screen.Home -> Board(session.state, { screen = Screen.Settings }, session, choose, display, highlight, undo, sound, fullScreen) {
+                Screen.Home -> Board(session.state, { screen = Screen.Settings }, session, choose, display, highlight, undo, sound, fullScreen,
+                    bank = bank, moveTone = moveTone, endTone = endTone, vibration = vibration) {
                     sound = !sound
                     store.sound = sound
                 }
@@ -112,6 +117,9 @@ fun App(
                         onAbout = { contactCopied = false; screen = Screen.About },
                         onTipJar = if (supportEnabled && !AppConfig.TIP_JAR_IN_ABOUT) { { screen = Screen.TipJar } } else null,
                         contentPadding = padding,
+                        sound = sound,
+                        onSoundChange = { sound = it; store.sound = it },
+                        onTones = { toneDraft = ToneDraft(moveTone, endTone); screen = Screen.Tones },
                         appSettings = {
                             val entry = session.library.items.first { it.id == session.library.active }
                             SettingsRow(stringResource(R.string.clock_control), choose, enabled = editable,
@@ -124,6 +132,32 @@ fun App(
                         bottomAction = settingsBottomAction,
                     )
                 }
+                Screen.Tones -> {
+                    val draft = toneDraft ?: ToneDraft(moveTone, endTone)
+                    BackHandler { toneDraft = null; back() }
+                    SecondaryLayout(stringResource(R.string.cc_tones), { toneDraft = null; back() }) { padding ->
+                        SoundsScreen(draft,
+                            onMove = { toneDraft = draft.copy(move = it); if (sound) bank.play(it.raw) },
+                            onEnd = { toneDraft = draft.copy(end = it); if (sound) bank.play(it.raw) },
+                            onDone = {
+                                moveTone = draft.move; endTone = draft.end
+                                store.moveTone = draft.move; store.endTone = draft.end
+                                toneDraft = null
+                                back()
+                            }, contentPadding = padding)
+                    }
+                }
+                Screen.Warning -> SecondaryLayout(stringResource(R.string.cc_warning), back) { padding ->
+                    Column(Modifier.padding(padding).selectableGroup()) {
+                        for (choice in dev.dkarski.chessclock.Warning.entries) {
+                            RadioSettingRow(choice.text(), choice == session.state.value.clock.warning) {
+                                session.setWarning(choice)
+                                store.warning = choice
+                                back()
+                            }
+                        }
+                    }
+                }
                 Screen.GameOptions -> SecondaryLayout(stringResource(R.string.cc_game_options), back) { padding ->
                     Column(Modifier.padding(padding).padding(start = 16.dp)) {
                         SettingsRow(stringResource(R.string.cc_mode), { screen = Screen.Mode },
@@ -133,6 +167,9 @@ fun App(
                         DottedDivider()
                         SettingsRow(stringResource(R.string.cc_highlight), { draft = highlight; screen = Screen.Highlight },
                             value = stringResource(highlight.label()))
+                        DottedDivider()
+                        SettingsRow(stringResource(R.string.cc_warning), { screen = Screen.Warning },
+                            value = session.state.value.clock.warning.text())
                         DottedDivider()
                         SettingsRow(stringResource(R.string.cc_counter), { screen = Screen.Counter },
                             value = stringResource(display.label()))
@@ -212,3 +249,7 @@ private fun Mode.label() = when (this) {
     Mode.Bronstein -> R.string.cc_mode_bronstein
     Mode.SimpleDelay -> R.string.cc_mode_delay
 }
+
+@Composable
+private fun dev.dkarski.chessclock.Warning.text() =
+    if (ms == 0L) stringResource(R.string.cc_warning_off) else stringResource(R.string.cc_warning_value, (ms / 1000).toInt())

@@ -78,6 +78,12 @@ internal class Session(
         if (next !== current) update(next)
     }
 
+    fun setWarning(value: Warning) {
+        val current = state.value
+        val next = current.withWarning(value)
+        if (next !== current) update(next)
+    }
+
     fun checkpoint(clock: Clock, time: Long) {
         if (clearing || state.value.clock !== clock) return
         val snapshot = clock.pause(maxOf(time, clock.since))
@@ -94,7 +100,7 @@ internal class Session(
 }
 
 @Composable
-internal fun rememberSession(mode: Mode): Session? {
+internal fun rememberSession(mode: Mode, warning: Warning): Session? {
     val context = LocalContext.current.applicationContext
     var session by remember { mutableStateOf<Session?>(null) }
     LaunchedEffect(context) {
@@ -102,7 +108,7 @@ internal fun rememberSession(mode: Mode): Session? {
             val file = SessionStore(File(context.noBackupFilesDir, "match.bin"))
             val controls = LibraryStore(File(context.noBackupFilesDir, "controls.bin"))
             val library = controls.load()
-            Session(file, file.load() ?: library.selected.ready(Clock(mode = mode)), controls, library)
+            Session(file, file.load() ?: library.selected.ready(Clock(mode = mode).withWarning(warning)), controls, library)
         }
     }
     return session

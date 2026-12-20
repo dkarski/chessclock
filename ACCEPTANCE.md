@@ -5,9 +5,20 @@ This lists expected checks. Execution evidence is separate.
 
 | ID | Expected behavior | Layer | Check |
 |---|---|---|---|
+| app.about | Language, About, contact and Tip Jar sit in the agreed places with the final data; with no e-mail app the address is copied instead of crashing. | jvm | AudioTest.contactIsConfiguredAndOptional |
 | app.bootstrap | ChessClock uses dev.dkarski.chessclock with separate debug and test packages. | jvm | ProjectTest.ChessClock has a separate test install |
 | app.catalog | The catalog exposes ChessClock project checks by stable ID. | jvm | ProjectTest.project checks are discoverable by ID |
 | app.icon | The adaptive icon uses the framed ChessClock face and a separate matching frameless monochrome layer. | jvm | ProjectTest.launcher and monochrome share the clock face |
+| app.privacy | The whole game and its saving work offline; external links follow a user action and the permissions and privacy text match the real data and dependencies. | jvm | AudioTest.manifestDeclaresNoPermissionsAndNoBackup |
+| audio.feedback | Sound and vibration are on at first and independent; the speaker changes only sound; accepted switches, warnings and the end give cues and a rejected touch does not. | jvm | AudioTest.acceptedEventsProduceCues |
+| audio.feedback | Sound and vibration are on at first and independent; the speaker changes only sound; accepted switches, warnings and the end give cues and a rejected touch does not. | jvm | AudioTest.fourCombinationsStayIndependent |
+| audio.feedback | Sound and vibration are on at first and independent; the speaker changes only sound; accepted switches, warnings and the end give cues and a rejected touch does not. | jvm | AudioTest.rejectedTouchesAndUndoAreSilent |
+| audio.preview | Wood and Falling are the defaults; a tap selects and plays a sample while sound is on, a repeat plays it again and muting takes effect at once. | jvm | AudioTest.defaultsAndFallbacks |
+| audio.preview | Wood and Falling are the defaults; a tap selects and plays a sample while sound is on, a repeat plays it again and muting takes effect at once. | jvm | AudioTest.sixSamplesMatchTheRecordedSources |
+| audio.save | The pinned Done saves the pair, Back drops the changes and reopening shows a valid saved choice. | jvm | AudioTest.savedPairRoundTripsForEveryChoice |
+| audio.warning | Five warning options work also on pause; the tone is distinct and a middle stage never sounds like the end of the game. | jvm | AudioTest.offThresholdAndStageChangeStaySilent |
+| audio.warning | Five warning options work also on pause; the tone is distinct and a middle stage never sounds like the end of the game. | jvm | AudioTest.thresholdChangesOnPauseButNotWhileRunning |
+| audio.warning | Five warning options work also on pause; the tone is distinct and a middle stage never sounds like the end of the game. | jvm | AudioTest.warningIsOnceAndNeverEndOrMove |
 | board.counter | The counter shows moves over the cumulative target in non-final stages, only the total in the last stage and reaches 396 with four thresholds. | jvm | IntegrationTest.counterShowsTargetThenOnlyTheTotal |
 | board.counter | The counter shows moves over the cumulative target in non-final stages, only the total in the last stage and reaches 396 with four thresholds. | jvm | IntegrationTest.fourThresholdsOfNinetyNineReach396 |
 | board.counter | The counter shows moves over the cumulative target in non-final stages, only the total in the last stage and reaches 396 with four thresholds. | jvm | IntegrationTest.sidesCountAndAdvanceIndependently |

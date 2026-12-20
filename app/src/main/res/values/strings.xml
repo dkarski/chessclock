@@ -40,7 +40,7 @@
     <string name="tip_jar_text">Enjoying %1$s? Scan the code with another phone to leave a tip on %2$s. Tips are voluntary and unlock nothing.</string>
     <!-- Legal texts shared by apps from this starter; an app may override privacy_data / legal_notes with its own wording. -->
     <string name="privacy_data_title">Your data</string>
-    <string name="privacy_data">Your settings are stored only on this phone and are deleted when you uninstall the app. Nothing is collected, sent anywhere or shared with third parties.</string>
+    <string name="privacy_data">Your settings, the game in progress and your time controls, including any names you give them, are stored only on this phone and are deleted when you uninstall the app. Nothing is collected, sent anywhere or shared with third parties.</string>
     <string name="about_legal">Legal notes</string>
     <string name="legal_notes">%1$s is an independent app. It contains no third-party trademarks.</string>
     <string name="clock_pause">Pause</string>
@@ -144,4 +144,17 @@
     <string name="cc_sound_on">Sound on</string>
     <string name="cc_sound_off">Sound off</string>
     <string name="cc_fullscreen">Full screen</string>
+    <string name="cc_tones">Sounds</string>
+    <string name="cc_done">Done</string>
+    <string name="tone_move">Move</string>
+    <string name="tone_end">Time out</string>
+    <string name="tone_wood">Wood</string>
+    <string name="tone_click">Click</string>
+    <string name="tone_felt">Felt</string>
+    <string name="tone_knock">Knock</string>
+    <string name="tone_falling">Falling</string>
+    <string name="tone_double">Double</string>
+    <string name="cc_warning">Low time</string>
+    <string name="cc_warning_value">%1$d s</string>
+    <string name="cc_warning_off">Off</string>
 </resources>

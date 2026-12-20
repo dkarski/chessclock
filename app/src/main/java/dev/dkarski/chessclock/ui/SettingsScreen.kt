@@ -53,6 +53,9 @@ fun SettingsScreen(
     onAbout: () -> Unit,
     onTipJar: (() -> Unit)?,
     contentPadding: PaddingValues = PaddingValues(),
+    sound: Boolean? = null,
+    onSoundChange: (Boolean) -> Unit = {},
+    onTones: (() -> Unit)? = null,
     appSettings: (@Composable () -> Unit)? = null,
     bottomAction: (@Composable () -> Unit)? = null,
 ) {
@@ -66,6 +69,17 @@ fun SettingsScreen(
                 .pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } }
                 .padding(start = 16.dp),
         ) {
+            // Sound and vibration are neighbouring switches; the tone list follows them.
+            if (sound != null) {
+                SettingsSwitchRow(stringResource(R.string.cc_sound), checked = sound, onCheckedChange = onSoundChange)
+                DottedDivider()
+                SettingsSwitchRow(stringResource(R.string.settings_vibration), checked = vibration, onCheckedChange = onVibrationChange)
+                DottedDivider()
+                if (onTones != null) {
+                    SettingsRow(stringResource(R.string.cc_tones), onClick = onTones)
+                    DottedDivider()
+                }
+            }
             appSettings?.let { content ->
                 content()
                 Spacer(Modifier.height(32.dp))
@@ -73,8 +87,10 @@ fun SettingsScreen(
                 DottedDivider()
             }
             // The one switch first, then rows that open screens, so the list reads as one block of chevrons.
-            SettingsSwitchRow(stringResource(R.string.settings_vibration), checked = vibration, onCheckedChange = onVibrationChange)
-            DottedDivider()
+            if (sound == null) {
+                SettingsSwitchRow(stringResource(R.string.settings_vibration), checked = vibration, onCheckedChange = onVibrationChange)
+                DottedDivider()
+            }
             SettingsRow(stringResource(R.string.settings_language), onClick = onLanguage, value = languageName)
             DottedDivider()
             SettingsRow(stringResource(R.string.settings_about), onClick = onAbout)

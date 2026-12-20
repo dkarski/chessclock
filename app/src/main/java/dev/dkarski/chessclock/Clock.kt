@@ -61,7 +61,7 @@ data class Clock(
         else delay
 
     fun withWarning(value: Warning) =
-        if (phase == Phase.Ready || phase == Phase.Paused) copy(warning = value) else this
+        if (phase != Phase.Running) copy(warning = value) else this
 
     // A newly added side is the logical warning event. Never replay it on resume.
     private fun crossing(now: Long): Clock {
@@ -201,3 +201,7 @@ val Clock.standard get() = stages.all { stage -> (0..1).all { stage[it].seconds 
 fun Match.withMode(mode: Mode): Match =
     if (clock.mode == mode || (clock.phase != Phase.Ready && clock.phase != Phase.End)) this
     else Match(Clock(clock.stages, mode, transition = clock.transition, warning = clock.warning))
+
+/** The threshold changes on the Ready or Paused clock, and after the end for the next game. */
+fun Match.withWarning(value: Warning): Match =
+    if (clock.warning == value || clock.phase == Phase.Running) this else Match(clock.withWarning(value))

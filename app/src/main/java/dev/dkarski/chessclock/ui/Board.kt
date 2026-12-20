@@ -18,6 +18,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.*
+import dev.dkarski.chessclock.Cue
+import dev.dkarski.chessclock.cue
+import dev.dkarski.chessclock.delivery
+import dev.dkarski.chessclock.data.MoveTone
+import dev.dkarski.chessclock.data.EndTone
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -105,7 +110,8 @@ private fun PlayingWindow(running: Boolean, fullScreen: Boolean) {
 internal fun Board(state: MutableState<Match>, settings: () -> Unit, session: Session? = null, choose: () -> Unit = {},
                    display: MoveDisplay = MoveDisplay.Off, highlight: Highlight = Highlight.Line,
                    undoEnabled: Boolean = false, sound: Boolean = true, fullScreen: Boolean = true,
-                   onSound: () -> Unit = {}) {
+                   bank: SoundBank? = null, moveTone: MoveTone = MoveTone.Wood, endTone: EndTone = EndTone.Falling,
+                   vibration: Boolean = true, onSound: () -> Unit = {}) {
     val match = state.value
     fun update(value: Match) { session?.update(value) ?: run { state.value = value } }
     val anchor = match.clock
@@ -125,6 +131,17 @@ internal fun Board(state: MutableState<Match>, settings: () -> Unit, session: Se
     }
     val clock = anchor.at(now)
     val running = clock.phase == Phase.Running
+    // Cues follow accepted changes of the projected game only, so rejected touches, undo, resume and restore stay silent.
+    val seen = remember { arrayOf(clock) }
+    val view = LocalView.current
+    SideEffect {
+        val previous = seen[0]
+        seen[0] = clock
+        val cue = cue(previous, clock) ?: return@SideEffect
+        val out = delivery(sound, vibration)
+        if (out.play) bank?.play(cue, moveTone, endTone)
+        if (out.vibrate) view.vibrate(if (cue == Cue.Move) Haptic.Tap else Haptic.Step)
+    }
     PlayingWindow(running, fullScreen)
     val owner = LocalContext.current as? LifecycleOwner
     fun interrupt() { update(state.value.interrupt(uptimeMillis())) }

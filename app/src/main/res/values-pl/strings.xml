@@ -38,7 +38,7 @@
     <string name="runtime_libraries">Biblioteki aplikacji</string>
     <string name="tip_jar_text">Podoba Ci się %1$s? Zeskanuj kod innym telefonem, żeby zostawić napiwek na %2$s. Napiwki są dobrowolne i niczego nie odblokowują.</string>
     <string name="privacy_data_title">Twoje dane</string>
-    <string name="privacy_data">Ustawienia są zapisane tylko w tym telefonie i znikają po odinstalowaniu aplikacji. Nic nie jest zbierane, wysyłane ani udostępniane innym.</string>
+    <string name="privacy_data">Ustawienia, partia w toku i Twoje czasy, także nadane im nazwy, są zapisane tylko w tym telefonie i znikają po odinstalowaniu aplikacji. Nic nie jest zbierane, wysyłane ani udostępniane innym.</string>
     <string name="about_legal">Informacje prawne</string>
     <string name="legal_notes">%1$s to niezależna aplikacja. Nie zawiera cudzych znaków towarowych.</string>
     <string name="clock_pause">Pauza</string>
@@ -142,4 +142,17 @@
     <string name="cc_sound_on">Dźwięk włączony</string>
     <string name="cc_sound_off">Dźwięk wyłączony</string>
     <string name="cc_fullscreen">Pełny ekran</string>
+    <string name="cc_tones">Brzmienie</string>
+    <string name="cc_done">Gotowe</string>
+    <string name="tone_move">Ruch</string>
+    <string name="tone_end">Koniec czasu</string>
+    <string name="tone_wood">Drewno</string>
+    <string name="tone_click">Klik</string>
+    <string name="tone_felt">Filc</string>
+    <string name="tone_knock">Stuk</string>
+    <string name="tone_falling">Opadający</string>
+    <string name="tone_double">Podwójny</string>
+    <string name="cc_warning">Niedoczas</string>
+    <string name="cc_warning_value">%1$d s</string>
+    <string name="cc_warning_off">Wyłączone</string>
 </resources>
