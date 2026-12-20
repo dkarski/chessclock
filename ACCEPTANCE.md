@@ -12,9 +12,11 @@ This lists expected checks. Execution evidence is separate.
 | board.delay | Simple Delay shows spare delay until spent whatever the move counter shows; other modes keep one counter. | jvm | BoardDigitsTest.simpleDelayShowsSpareDelayUntilSpent |
 | board.digits | 99:59, 100:00 and 181:00 fit both faces in full seconds without changing accounting. | jvm | BoardDigitsTest.asymmetricFacesShowTheirOwnLongTimes |
 | board.digits | 99:59, 100:00 and 181:00 fit both faces in full seconds without changing accounting. | jvm | BoardDigitsTest.threeDigitMinutesFitBothFaces |
+| board.highlight | Line, frame and inversion mark the side that is counting or resumes, also on pause; line is the default. | jvm | HighlightTest.lineIsTheDefaultAndThePausedSideIsMarked |
 | board.input | Only new pointer contacts trigger a move. | jvm | BoardTest.onlyDown |
 | board.interrupt | Interruptions freeze both clocks until explicit resume. | jvm | InterruptionTest.noAutomaticRestart |
 | board.play | Start, pass, pause and resume on the board. | jvm | BoardTest.play |
+| board.preview | Arrows cycle the style on a fixed marked face; confirm saves and Back discards the draft, also on re-entry. | jvm | HighlightTest.arrowsWrapAndNeverMoveTheMarker |
 | board.reset | Confirmed reset returns to readiness with the selected preset. | jvm | InterruptionTest.resetRestoresPreset |
 | board.time | Round positive fractions up and restore the selected time. | jvm | BoardTest.rounding |
 | clock.boundary | Resolve period changes before simultaneous input and preserve elapsed time across periods. | jvm | RulesTest.exactContactAndLateRefresh |

@@ -129,4 +129,11 @@
     <string name="cc_mode_delay">Simple Delay</string>
     <string name="cc_mode_standard">Standard</string>
     <string name="cc_locked">Zablokowane w trakcie partii</string>
+    <string name="cc_highlight">Aktywny zegar</string>
+    <string name="cc_hl_line">Kreska</string>
+    <string name="cc_hl_frame">Ramka</string>
+    <string name="cc_hl_inverse">Inwersja</string>
+    <string name="cc_prev">Poprzedni</string>
+    <string name="cc_next">Następny</string>
+    <string name="cc_confirm">Zatwierdź</string>
 </resources>

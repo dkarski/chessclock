@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
+import dev.dkarski.chessclock.data.Highlight
 import dev.dkarski.chessclock.data.MoveDisplay
 import dev.dkarski.chessclock.data.SettingsStore
 import androidx.compose.foundation.layout.WindowInsets
@@ -33,14 +34,14 @@ import dev.dkarski.chessclock.R
 import dev.dkarski.chessclock.data.AppLanguages
 import dev.dkarski.chessclock.ui.components.SecondaryLayout
 
-enum class Screen { Home, Controls, Settings, GameOptions, Mode, Counter, Language, About, AboutPrivacy, AboutTerms, AboutLicenses, TipJar }
+enum class Screen { Home, Controls, Settings, GameOptions, Mode, Highlight, Counter, Language, About, AboutPrivacy, AboutTerms, AboutLicenses, TipJar }
 
 /** Where Back goes from each screen; null = leave the app. Add domain screens here. */
 internal fun Screen.parent(): Screen? = when (this) {
     Screen.Home -> null
     Screen.Controls, Screen.Settings -> Screen.Home
     Screen.GameOptions, Screen.Language, Screen.About -> Screen.Settings
-    Screen.Mode, Screen.Counter -> Screen.GameOptions
+    Screen.Mode, Screen.Highlight, Screen.Counter -> Screen.GameOptions
     Screen.TipJar -> if (AppConfig.TIP_JAR_IN_ABOUT) Screen.About else Screen.Settings
     Screen.AboutPrivacy, Screen.AboutTerms, Screen.AboutLicenses -> Screen.About
 }
@@ -58,6 +59,9 @@ fun App(
     val context = LocalContext.current
     val store = remember(context) { SettingsStore(context) }
     var display by remember(store) { mutableStateOf(store.moveDisplay) }
+    var highlight by remember(store) { mutableStateOf(store.highlight) }
+    // Unsaved choice of the preview; Back drops it, so a later visit starts from the saved style.
+    var draft by remember { mutableStateOf<Highlight?>(null) }
     val session = rememberSession(store.mode) ?: return
     var screen by rememberSaveable { mutableStateOf(Screen.Home) }
     val screenStates = rememberSaveableStateHolder()
@@ -88,7 +92,7 @@ fun App(
     Surface(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), color = MaterialTheme.colorScheme.background) {
         screenStates.SaveableStateProvider(screen.name) {
             when (screen) {
-                Screen.Home -> Board(session.state, { screen = Screen.Settings }, session, choose, display)
+                Screen.Home -> Board(session.state, { screen = Screen.Settings }, session, choose, display, highlight)
                 Screen.Controls -> ControlList(session, back) {
                     screenStates.removeState(Screen.Controls.name)
                     screen = Screen.Home
@@ -121,6 +125,9 @@ fun App(
                         if (!editable) TextMMD(stringResource(R.string.cc_locked), style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(bottom = 8.dp))
                         DottedDivider()
+                        SettingsRow(stringResource(R.string.cc_highlight), { draft = highlight; screen = Screen.Highlight },
+                            value = stringResource(highlight.label()))
+                        DottedDivider()
                         SettingsRow(stringResource(R.string.cc_counter), { screen = Screen.Counter },
                             value = stringResource(display.label()))
                         DottedDivider()
@@ -135,6 +142,15 @@ fun App(
                                 back()
                             }
                         }
+                    }
+                }
+                Screen.Highlight -> {
+                    BackHandler { draft = null; back() }
+                    HighlightPreview(session.state.value.clock, draft ?: highlight, { draft = it }) {
+                        highlight = draft ?: highlight
+                        store.highlight = highlight
+                        draft = null
+                        back()
                     }
                 }
                 Screen.Counter -> SecondaryLayout(stringResource(R.string.cc_counter), back) { padding ->

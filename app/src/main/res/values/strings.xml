@@ -131,4 +131,11 @@
     <string name="cc_mode_delay">Simple Delay</string>
     <string name="cc_mode_standard">Standard</string>
     <string name="cc_locked">Locked during a game</string>
+    <string name="cc_highlight">Active clock</string>
+    <string name="cc_hl_line">Line</string>
+    <string name="cc_hl_frame">Frame</string>
+    <string name="cc_hl_inverse">Inverted</string>
+    <string name="cc_prev">Previous</string>
+    <string name="cc_next">Next</string>
+    <string name="cc_confirm">Confirm</string>
 </resources>

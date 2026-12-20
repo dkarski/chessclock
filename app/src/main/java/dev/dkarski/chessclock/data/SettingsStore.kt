@@ -5,6 +5,10 @@ import dev.dkarski.chessclock.CollectionView
 import dev.dkarski.chessclock.Mode
 
 enum class MoveDisplay { Off, Always, Paused }
+
+/** How the side that is counting (or will resume) is marked. Line is the default. */
+enum class Highlight { Line, Frame, Inverse }
+
 class SettingsStore(context: Context) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
@@ -15,6 +19,10 @@ class SettingsStore(context: Context) {
     var moveDisplay: MoveDisplay
         get() = MoveDisplay.entries.firstOrNull { it.name == prefs.getString("moveDisplay", null) } ?: MoveDisplay.Off
         set(value) = prefs.edit().putString("moveDisplay", value.name).apply()
+
+    var highlight: Highlight
+        get() = Highlight.entries.firstOrNull { it.name == prefs.getString("highlight", null) } ?: Highlight.Line
+        set(value) = prefs.edit().putString("highlight", value.name).apply()
 
     /** Global timing mode. It seeds a new session; a saved game keeps the mode it started with. */
     var mode: Mode

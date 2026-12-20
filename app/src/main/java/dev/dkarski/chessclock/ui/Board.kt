@@ -35,7 +35,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mudita.mmd.components.text.TextMMD
 import dev.dkarski.chessclock.Clock
+import dev.dkarski.chessclock.data.Highlight
 import dev.dkarski.chessclock.data.MoveDisplay
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.Dp
 import dev.dkarski.chessclock.Match
 import dev.dkarski.chessclock.Mode
 import dev.dkarski.chessclock.standard
@@ -59,6 +65,8 @@ internal fun delayIndicator(clock: Clock, side: Int, now: Long): String? =
 
 /** Share of the face width for one character; monospace digits are about 0.6 em wide, so six fit with room. */
 internal fun digitWidthFraction(length: Int) = minOf(.365f, 1.53f / length)
+
+internal fun barHeight(width: Dp) = maxOf(54.dp, width * .17f)
 
 internal fun isContact(wasDown: Boolean, pressed: Boolean) = !wasDown && pressed
 
@@ -86,7 +94,7 @@ private fun PlayingWindow(running: Boolean) {
 
 @Composable
 internal fun Board(state: MutableState<Match>, settings: () -> Unit, session: Session? = null, choose: () -> Unit = {},
-                   display: MoveDisplay = MoveDisplay.Off) {
+                   display: MoveDisplay = MoveDisplay.Off, highlight: Highlight = Highlight.Line) {
     val match = state.value
     fun update(value: Match) { session?.update(value) ?: run { state.value = value } }
     val anchor = match.clock
@@ -136,7 +144,7 @@ internal fun Board(state: MutableState<Match>, settings: () -> Unit, session: Se
         return
     }
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.White), contentAlignment = Alignment.Center) {
-        val bar = maxOf(54.dp, maxWidth * .17f)
+        val bar = barHeight(maxWidth)
         Column {
             for (i in 0..1) {
                 val show = when (display) {
@@ -145,7 +153,8 @@ internal fun Board(state: MutableState<Match>, settings: () -> Unit, session: Se
                     MoveDisplay.Paused -> clock.phase == Phase.Paused
                 }
                 val pending = delayIndicator(clock, i, now)
-                Face(clock, now, i, if (show) clock.moveCount(i) else null, pending, Modifier.weight(1f).fillMaxWidth()) { time ->
+                Face(clock, now, i, if (show) clock.moveCount(i) else null, pending, Modifier.weight(1f).fillMaxWidth(),
+                    highlight, clock.side == i, if (running) 0.dp else bar / 2) { time ->
                     update(state.value.down(i, time))
                 }
             }
@@ -204,9 +213,11 @@ private fun Control(icon: Int, label: Int, modifier: Modifier, click: () -> Unit
 }
 
 @Composable
-private fun Face(clock: Clock, now: Long, i: Int, counter: String?, pending: String?, modifier: Modifier, press: (Long) -> Unit) {
+internal fun Face(clock: Clock, now: Long, i: Int, counter: String?, pending: String?, modifier: Modifier,
+                  highlight: Highlight, marked: Boolean, barEdge: Dp, preview: Boolean = false, press: (Long) -> Unit = {}) {
     val active = clock.side == i
-    val ink = if (active) Color.White else Color.Black
+    val inverse = marked && highlight == Highlight.Inverse
+    val ink = if (inverse) Color.White else Color.Black
     val label = stringResource(if (i == 0) R.string.clock_top else R.string.clock_bottom)
     val time = displayTime(clock.remaining(i, now))
     val counterLabel = stringResource(R.string.cc_moves)
@@ -215,8 +226,10 @@ private fun Face(clock: Clock, now: Long, i: Int, counter: String?, pending: Str
     val expired = stringResource(R.string.clock_expired)
     val latest by rememberUpdatedState(press)
     val face = modifier.rotate(if (i == 0) 180f else 0f)
-        .background(if (active) Color.Black else Color.White)
+        .background(if (inverse) Color.Black else Color.White)
+        .drawBehind { if (marked) drawMark(highlight, barEdge.toPx()) }
         .pointerInput(Unit) {
+            if (preview) return@pointerInput
             awaitPointerEventScope {
                 while (true) {
                     for (change in awaitPointerEvent().changes) {
@@ -225,6 +238,7 @@ private fun Face(clock: Clock, now: Long, i: Int, counter: String?, pending: Str
                 }
             }
         }.clearAndSetSemantics {
+            if (preview) { invisibleToUser(); return@clearAndSetSemantics }
             contentDescription = "$label $time" + (counter?.let { ", $counterLabel $it" } ?: "") +
                 (pending?.let { ", $delayLabel $it" } ?: "") + if (flagged) " $expired" else ""
             if (clock.phase == Phase.Ready || (active && clock.phase == Phase.Running)) {
@@ -243,6 +257,22 @@ private fun Face(clock: Clock, now: Long, i: Int, counter: String?, pending: Str
             modifier = Modifier.align(Alignment.BottomStart).padding(bottom = 8.dp, start = 16.dp))
         if (flagged) TextMMD("⚑", color = ink, fontSize = 24.sp,
             modifier = Modifier.align(Alignment.TopCenter).padding(top = 29.dp))
+    }
+}
+
+/** Line and frame are drawn in the face's own coordinates, so the rotated top face mirrors the bottom one. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawMark(style: Highlight, barEdge: Float) {
+    val w = size.width
+    val h = size.height
+    when (style) {
+        Highlight.Line -> drawRect(Color.Black, Offset(w * .365f, h - .10f * w), Size(w * .27f, .03f * w))
+        Highlight.Frame -> {
+            val stroke = .027f * w
+            val inset = stroke / 2
+            // The centre bar hides the inner edge of both faces unless the game is running.
+            drawRect(Color.Black, Offset(inset, inset + barEdge), Size(w - 2 * inset, h - 2 * inset - barEdge), style = Stroke(stroke))
+        }
+        Highlight.Inverse -> Unit
     }
 }
 
