@@ -11,13 +11,13 @@ class ControlsTest {
     // behavior: controls.library
     @Test fun defaultsAndSelection() {
         val library = Library()
-        assertEquals(15, defaults.size)
+        assertEquals(23, defaults.size)
         assertEquals(defaults.size, defaults.distinctBy { it.id }.size)
         assertEquals(Control(5, 0), library.selected)
         assertTrue(library.custom.isEmpty())
-        assertEquals(listOf(2, 5, 4, 4), defaults.groupBy { it.group }.values.map { it.size })
-        assertEquals("1+0 2+1 3+0 3+2 5+0 5+3 5+5 10+0 10+5 15+10 30+0 60+0 90+30",
-            defaults.take(13).joinToString(" ") { it.control.stages.single().first.label() })
+        assertEquals(listOf(3, 6, 6, 8), defaults.groupBy { it.group }.values.map { it.size })
+        assertEquals("1+0 1+1 2+1 3+0 3+2 5+0 5+1 5+3 5+5 10+0 10+5 15+0 15+10 25+10 30+0 60+0 60+30 90+0 90+30 120+0 120+30",
+            defaults.take(21).joinToString(" ") { it.control.stages.single().first.label() })
     }
 
     // behavior: controls.identity
@@ -103,6 +103,8 @@ class ControlsTest {
     // behavior: controls.presets
     @Test fun templatesRoundTripWithoutChangingBuiltIns() {
         for (entry in defaults) assertEquals(entry.control, entry.control.toProgram().control())
+        assertEquals(listOf("cup", "swiss"), defaults.filter { it.control.stages.size > 1 }.map { it.id })
+        assertTrue(defaults.takeLast(2).all { it.group == CollectionView.Classical })
         val swiss = Library().choose("swiss").selected
         assertEquals(listOf(40, 20, null), swiss.stages.map { it.moves })
         assertEquals(listOf(100, 50, 15), swiss.stages.map { it.first.minutes })
@@ -253,6 +255,22 @@ class ControlsTest {
             assertEquals("Time\n5+0 → 2+1", library.selected.summary("", "", "Time") { error("unexpected target") })
             LibraryStore(file).save(library)
             assertEquals(library, LibraryStore(file).load())
+        } finally { file.delete() }
+    }
+
+    // behavior: controls.keep
+    @Test fun newlyBuiltInTimesRemainEditableWhenMigratingCustomEntries() {
+        val file = Files.createTempFile("old-library", ".bin").toFile()
+        try {
+            java.io.DataOutputStream(file.outputStream()).use { out ->
+                out.writeInt(1); out.writeInt(0); out.writeInt(1)
+                out.writeUTF("Moves"); out.writeByte(1)
+                out.write(byteArrayOf(120, 30, 120, 30, 0))
+            }
+            val library = LibraryStore(file).load()
+            assertEquals(Control(120, 30), library.custom.single().control)
+            assertEquals(library.custom.single().id, library.active)
+            assertEquals(Control(120, 30), library.delete(setOf(library.active)).choose("120+30").selected)
         } finally { file.delete() }
     }
 }

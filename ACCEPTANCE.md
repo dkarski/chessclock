@@ -37,6 +37,7 @@ This lists expected checks. Execution evidence is separate.
 | controls.identity | Match equally named custom controls across whole-side reversal. | jvm | ControlsTest.wholeReversalOnly |
 | controls.input | Deleting to zero disables zero minutes only. | jvm | ControlsTest.digitEntry |
 | controls.keep | Keep the selection and deletions across restart. | jvm | ControlsTest.legacyTimedTargetsMergeWithoutLosingSelection |
+| controls.keep | Keep the selection and deletions across restart. | jvm | ControlsTest.newlyBuiltInTimesRemainEditableWhenMigratingCustomEntries |
 | controls.keep | Keep the selection and deletions across restart. | jvm | ControlsTest.restart |
 | controls.library | Start with four fixed categories, select 5+0 and keep custom copies separate. | jvm | ControlsTest.defaultsAndSelection |
 | controls.limits | Allow up to five stages and require 1–99 moves only for move-based transitions. | jvm | ControlsTest.moveBounds |

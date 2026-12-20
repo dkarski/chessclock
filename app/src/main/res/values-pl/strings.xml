@@ -111,4 +111,19 @@
     <string name="cc_edit_time">Edytuj czas</string>
     <string name="cc_name">Nazwa</string>
     <string name="cc_optional">Opcjonalna</string>
+    <string name="cc_manage">Zarządzaj</string>
+    <string name="cc_manage_title">Zarządzanie</string>
+    <string name="cc_picked">Wybrano (%1$d)</string>
+    <string name="cc_tournaments">Turniejowe</string>
+    <string name="cc_periods">%1$d etapy</string>
+    <string name="cc_periods_many">%1$d etapów</string>
+    <string name="cc_use_template">Użyj szablonu</string>
+    <string name="cc_choose_time">Wybierz czas</string>
+    <string name="cc_period_number">Etap %1$d</string>
+    <string name="cc_player_time">Czas na gracza</string>
+    <string name="cc_increment_move">Dodatek na ruch</string>
+    <string name="cc_delay_move">Opóźnienie na ruch</string>
+    <string name="cc_unequal">Różne czasy</string>
+    <string name="cc_short_time">czas</string>
+    <string name="cc_short_moves">ruchy</string>
 </resources>

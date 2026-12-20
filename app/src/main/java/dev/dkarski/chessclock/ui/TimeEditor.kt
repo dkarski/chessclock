@@ -45,6 +45,7 @@ import dev.dkarski.ink.ui.DottedDivider
 
 @Composable
 internal fun TimeEditor(back: () -> Unit, error: Boolean, mode: Mode, existing: Entry?, save: (Control, String) -> Unit) {
+    var preview by rememberSaveable { mutableStateOf<String?>(null) }
     var showPresets by rememberSaveable { mutableStateOf(false) }
     var program by rememberSaveable { mutableStateOf(existing?.control?.toProgram() ?: Program()) }
     var name by rememberSaveable { mutableStateOf(existing?.name.orEmpty()) }
@@ -75,8 +76,19 @@ internal fun TimeEditor(back: () -> Unit, error: Boolean, mode: Mode, existing: 
     val multiple = draft.rows.size > 1
     val stageTitle = stringResource(R.string.cc_stage) + " " + (index + 1)
     val scroll = rememberScrollState()
+    val presetScroll = rememberScrollState()
     fun update(value: Program) {
         if (detail) stageDraft = value else program = value
+    }
+    val tournament = defaults.firstOrNull { it.id == preview }
+    if (tournament != null) {
+        TournamentPreview(tournament, mode, true, false, { preview = null }) {
+            val template = tournament.control.toProgram()
+            program = if (program.split) template.toggle() else template
+            preview = null
+            showPresets = false
+        }
+        return
     }
     val field = editing
     if (field != null) {
@@ -143,20 +155,18 @@ internal fun TimeEditor(back: () -> Unit, error: Boolean, mode: Mode, existing: 
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 12.dp).padding(bottom = 10.dp)) {
             if (error) TextMMD(stringResource(R.string.cc_error))
             if (showPresets) {
-                Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 10.dp),
+                Column(Modifier.verticalScroll(presetScroll).padding(vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     PresetSections(singleOnly = detail) { entry ->
                         val preset = entry.control
-                        if (preset.stages.size > 1) {
-                            val template = preset.toProgram()
-                            program = if (program.split) template.toggle() else template
-                        } else {
+                        if (preset.stages.size > 1) preview = entry.id
+                        else {
                             val time = preset.stages.single().first
                             val value = Draft(time.minutes, time.seconds)
                             update(draft.replace(index, current.copy(time = value,
                                 bottom = current.bottom?.let { value }, original = current.original?.let { value })))
+                            showPresets = false
                         }
-                        showPresets = false
                     }
                 }
                 return@Column

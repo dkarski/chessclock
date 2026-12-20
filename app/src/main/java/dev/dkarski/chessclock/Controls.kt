@@ -36,10 +36,10 @@ private fun simple(group: CollectionView, vararg times: Pair<Int, Int>) =
     times.map { (m, s) -> Entry("$m+$s", Control(m, s), group = group) }
 
 internal val defaults =
-    simple(CollectionView.Bullet, 1 to 0, 2 to 1) +
-    simple(CollectionView.Blitz, 3 to 0, 3 to 2, 5 to 0, 5 to 3, 5 to 5) +
-    simple(CollectionView.Rapid, 10 to 0, 10 to 5, 15 to 10, 30 to 0) +
-    simple(CollectionView.Classical, 60 to 0, 90 to 30) + listOf(
+    simple(CollectionView.Bullet, 1 to 0, 1 to 1, 2 to 1) +
+    simple(CollectionView.Blitz, 3 to 0, 3 to 2, 5 to 0, 5 to 1, 5 to 3, 5 to 5) +
+    simple(CollectionView.Rapid, 10 to 0, 10 to 5, 15 to 0, 15 to 10, 25 to 10, 30 to 0) +
+    simple(CollectionView.Classical, 60 to 0, 60 to 30, 90 to 0, 90 to 30, 120 to 0, 120 to 30) + listOf(
         Entry("cup", Control(listOf(Stage(Allocation(90, 30), moves = 40),
             Stage(Allocation(30, 30)))), "World Cup 2025", CollectionView.Classical),
         Entry("swiss", Control(listOf(Stage(Allocation(100, 30), moves = 40),
@@ -125,7 +125,9 @@ internal class LibraryStore(private val file: File) {
                 Library(entries).choose(active)
             } else {
                 // In v1 only the original twelve simple controls were built in.
-                val original = defaults.filter { it.control.stages.size == 1 && it.id != "5+5" }
+                val legacyIds = setOf("1+0", "2+1", "3+0", "3+2", "5+0", "5+3",
+                    "10+0", "10+5", "15+10", "30+0", "60+0", "90+30")
+                val original = defaults.filter { it.id in legacyIds }
                 val known = original.associateBy { it.control }.toMutableMap()
                 val entries = mutableListOf<Entry>()
                 var selected = ""

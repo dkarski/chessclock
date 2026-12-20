@@ -19,7 +19,10 @@ import dev.dkarski.chessclock.ui.components.*
 import dev.dkarski.chessclock.data.SettingsStore
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalConfiguration
+import dev.dkarski.ink.ui.DottedDivider
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -42,6 +45,9 @@ internal fun ControlList(session: Session, back: () -> Unit, home: () -> Unit) {
     val settings = remember(context) { SettingsStore(context) }
     var view by remember { mutableStateOf(settings.collection) }
     var picker by rememberSaveable { mutableStateOf(false) }
+    var managing by rememberSaveable { mutableStateOf(false) }
+    var preview by rememberSaveable { mutableStateOf<String?>(null) }
+    val manageScroll = rememberScrollState()
     var selection by rememberSaveable { mutableStateOf<List<String>?>(null) }
     var confirming by rememberSaveable { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
@@ -74,38 +80,55 @@ internal fun ControlList(session: Session, back: () -> Unit, home: () -> Unit) {
         }
         return
     }
+    val tournament = defaults.firstOrNull { it.id == preview }
+    if (tournament != null) {
+        TournamentPreview(tournament, session.state.value.clock.mode, false, error, { preview = null; error = false }) {
+            commit(library.choose(tournament.id), true, home)
+        }
+        return
+    }
     val up: () -> Unit = {
         when {
             confirming -> confirming = false
             picker -> picker = false
             selected != null -> selection = null
+            managing -> managing = false
             else -> back()
         }
         error = false
     }
-    BackHandler(enabled = picker || selected != null, onBack = up)
+    BackHandler(enabled = picker || managing, onBack = up)
     val title = stringResource(view.title())
     val selectorLabel = stringResource(R.string.cc_choose_view)
     SecondaryLayout(title, up, close = selected != null, titleContent = {
-        if (selected != null) {
-            TextMMD(stringResource(if (confirming) R.string.cc_delete_title else R.string.cc_custom),
-                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
+        if (managing) {
+            val heading = when {
+                confirming -> stringResource(R.string.cc_delete_title)
+                selected != null -> stringResource(R.string.cc_picked, selected.size)
+                else -> stringResource(R.string.cc_manage_title)
+            }
+            TextMMD(heading, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
         } else {
             Row(Modifier.heightIn(min = 48.dp).semantics { contentDescription = "$title, $selectorLabel" }
                 .clickable(interactionSource = null, indication = null, role = Role.Button) { picker = !picker },
                 verticalAlignment = Alignment.CenterVertically) {
-                TextMMD(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
+                TextMMD(title, style = if (LocalConfiguration.current.screenWidthDp < 350)
+                    MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Black, maxLines = 1)
                 Spacer(Modifier.width(6.dp))
                 Icon(painterResource(if (picker) R.drawable.ic_chevron_up else R.drawable.ic_chevron_down),
                     null, Modifier.size(20.dp))
             }
         }
     }, actions = {
-        if (!picker && !confirming && view == CollectionView.Custom && library.custom.isNotEmpty()) {
+        if (managing && !confirming) {
             if (selected == null) HeaderOutlinedButton(stringResource(R.string.cc_select)) { selection = emptyList() }
             else HeaderOutlinedButton(stringResource(R.string.cc_all)) {
                 selection = if (selected.size == library.custom.size) emptyList() else library.custom.map { it.id }
             }
+        } else if (!managing && !picker && library.custom.isNotEmpty() &&
+            (view == CollectionView.All || view == CollectionView.Custom)) {
+            HeaderOutlinedButton(stringResource(R.string.cc_manage)) { managing = true }
         }
     }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 12.dp, vertical = 10.dp)) {
@@ -127,7 +150,9 @@ internal fun ControlList(session: Session, back: () -> Unit, home: () -> Unit) {
                         modifier = Modifier.padding(top = 12.dp))
                 }
                 AppButton(stringResource(R.string.cc_remove) + " (${selected.size})", {
-                    commit(library.delete(selected.toSet()), false) {
+                    val next = library.delete(selected.toSet())
+                    commit(next, false) {
+                        if (next.custom.isEmpty()) managing = false
                         confirming = false
                         selection = null
                     }
@@ -136,27 +161,39 @@ internal fun ControlList(session: Session, back: () -> Unit, home: () -> Unit) {
                 AppOutlinedButton(stringResource(R.string.cancel), up)
                 return@Column
             }
+            if (managing) {
+                Column(Modifier.weight(1f).verticalScroll(manageScroll)) {
+                    for (entry in library.custom) key(entry.id) {
+                        ManagementRow(entry, selected?.contains(entry.id),
+                            edit = { editing = entry.id }, toggle = {
+                                selection = when {
+                                    selected == null -> listOf(entry.id)
+                                    entry.id in selected -> selected - entry.id
+                                    else -> selected + entry.id
+                                }
+                            })
+                    }
+                }
+                if (selected != null) AppButton(stringResource(R.string.cc_remove) + " (${selected.size})",
+                    { confirming = true }, enabled = selected.isNotEmpty())
+                return@Column
+            }
             Column(Modifier.weight(1f).verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (view == CollectionView.All || view == CollectionView.Custom) {
                     if (view == CollectionView.All && library.custom.isNotEmpty()) CategoryTitle(CollectionView.Custom)
                     if (view == CollectionView.Custom && library.custom.isEmpty()) {
                         TextMMD(stringResource(R.string.cc_empty_custom), modifier = Modifier.padding(vertical = 18.dp))
                     }
-                    for (entry in library.custom) key(entry.id) {
-                        EntryRow(entry, library.active == entry.id, selected?.contains(entry.id),
-                            edit = { editing = entry.id }) {
-                            if (selected != null) selection = if (entry.id in selected) selected - entry.id else selected + entry.id
-                            else commit(library.choose(entry.id), true, home)
-                        }
-                    }
+                    EntryGrid(library.custom, library.active) { commit(library.choose(it.id), true, home) }
                 }
-                PresetSections(view, library.active) { commit(library.choose(it.id), true, home) }
+                PresetSections(view, library.active) {
+                    if (it.control.stages.size > 1) preview = it.id
+                    else commit(library.choose(it.id), true, home)
+                }
                 Spacer(Modifier.height(2.dp))
             }
             Spacer(Modifier.height(8.dp))
-            if (selected != null) AppButton(stringResource(R.string.cc_remove) + " (${selected.size})",
-                { confirming = true }, enabled = selected.isNotEmpty())
-            else AppButton(stringResource(R.string.cc_add), { editing = "" })
+            AppButton(stringResource(R.string.cc_add), { editing = "" })
         }
     }
 }
@@ -190,8 +227,11 @@ internal fun PresetSections(
                 repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
-        if (!singleOnly) for (entry in entries.filter { it.control.stages.size > 1 }) {
-            EntryRow(entry, active == entry.id) { choose(entry) }
+        val tournaments = entries.filter { it.control.stages.size > 1 }
+        if (!singleOnly && tournaments.isNotEmpty()) {
+            TextMMD(stringResource(R.string.cc_tournaments), style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 8.dp).semantics { heading() })
+            EntryGrid(tournaments, active, choose)
         }
     }
 }
@@ -205,34 +245,113 @@ private fun Modifier.tile(active: Boolean): Modifier {
 }
 
 @Composable
-private fun EntryRow(
-    entry: Entry, active: Boolean, checked: Boolean? = null, edit: (() -> Unit)? = null, click: () -> Unit
-) {
-    val context = LocalContext.current
-    val label = entry.control.summary(stringResource(R.string.cc_top), stringResource(R.string.cc_bottom),
-        stringResource(R.string.cc_by_time)) { count ->
-        context.getString(if (count == 1) R.string.cc_after_one else R.string.cc_after_n, count)
+private fun EntryGrid(entries: List<Entry>, active: String?, choose: (Entry) -> Unit) {
+    for (pair in entries.chunked(2)) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            for (entry in pair) {
+                val current = entry.id == active
+                val ink = if (current) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onBackground
+                Column(Modifier.weight(1f).fillMaxHeight().heightIn(min = 68.dp).tile(current)
+                    .clickable(interactionSource = null, indication = null, role = Role.Button) { choose(entry) }
+                    .padding(horizontal = 5.dp, vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    EntryText(entry, ink)
+                }
+            }
+            if (pair.size == 1) Spacer(Modifier.weight(1f))
+        }
     }
-    val current = active && checked == null
-    val ink = if (current) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.onBackground
-    val action = if (checked == null) Modifier else Modifier.toggleable(checked,
-        interactionSource = null, indication = null, role = Role.Checkbox, onValueChange = { click() })
-    Row(Modifier.fillMaxWidth().then(action), verticalAlignment = Alignment.CenterVertically) {
-        val tap = if (checked != null) Modifier else Modifier.clickable(
-            interactionSource = null, indication = null, role = Role.Button, onClick = click)
-        Column(Modifier.weight(1f).heightIn(min = 60.dp).tile(current).then(tap).padding(10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            if (entry.name.isNotEmpty()) TextMMD(entry.name, fontWeight = FontWeight.Black, color = ink,
-                style = MaterialTheme.typography.titleMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            if (entry.name.isNotEmpty()) Spacer(Modifier.height(3.dp))
-            TextMMD(label, color = ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                style = if (entry.name.isEmpty() && entry.control.stages.size == 1)
-                    MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyMedium)
+}
+
+@Composable
+private fun EntryText(entry: Entry, ink: androidx.compose.ui.graphics.Color, centered: Boolean = true) {
+    val control = entry.control
+    val count = control.stages.size
+    val first = control.stages.first()
+    val times = if (first.first == first.second) first.first.label()
+        else "${first.first.label()} / ${first.second.label()}"
+    val stages = stringResource(if (count == 5) R.string.cc_periods_many else R.string.cc_periods, count)
+    val title = entry.name.ifBlank { times }
+    val narrow = centered && LocalConfiguration.current.screenWidthDp < 350
+    val tournament = entry.group == CollectionView.Classical
+    val method = stringResource(if (control.transition == Transition.Time) R.string.cc_short_time else R.string.cc_short_moves)
+    val subtitle = when {
+        count > 1 && entry.name.isNotEmpty() && control.asymmetric ->
+            stringResource(R.string.cc_unequal) + " · " + stages
+        count > 1 && entry.name.isNotEmpty() -> "$times · $stages"
+        count > 1 -> "$stages · $method"
+        entry.name.isNotEmpty() -> times
+        control.asymmetric -> stringResource(R.string.cc_top) + " / " + stringResource(R.string.cc_bottom)
+        else -> ""
+    }
+    val alignment = if (centered) TextAlign.Center else TextAlign.Start
+    TextMMD(title, color = ink, fontWeight = FontWeight.Black, textAlign = alignment,
+        style = if (narrow) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+        fontSize = if (tournament) (if (narrow) 14.sp else 16.sp) else TextUnit.Unspecified,
+        maxLines = 1, overflow = TextOverflow.Ellipsis)
+    if (subtitle.isNotEmpty()) TextMMD(subtitle, color = ink, textAlign = alignment,
+        style = if (narrow || (centered && subtitle.length > 18))
+            MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
+        maxLines = 1, overflow = TextOverflow.Ellipsis)
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ManagementRow(entry: Entry, checked: Boolean?, edit: () -> Unit, toggle: () -> Unit) {
+    val touch = if (checked != null) Modifier.toggleable(checked, interactionSource = null,
+        indication = null, role = Role.Checkbox, onValueChange = { toggle() })
+    else Modifier.combinedClickable(interactionSource = null, indication = null, role = Role.Button,
+        onClick = edit, onLongClick = toggle, onLongClickLabel = stringResource(R.string.cc_select))
+    Row(Modifier.fillMaxWidth().heightIn(min = ListRowHeight).then(touch),
+        verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(horizontal = 6.dp)) {
+            EntryText(entry, MaterialTheme.colorScheme.onSurface, centered = false)
         }
-        if (checked != null) Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-            TriStateCheckboxMMD(state = ToggleableState(checked), onClick = null)
-        } else if (edit != null) IconButton(onClick = edit) {
-            Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.cc_edit_entry, entry.name.ifBlank { label }))
+        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+            if (checked == null) Icon(painterResource(R.drawable.ic_edit),
+                stringResource(R.string.cc_edit_entry, entry.name.ifEmpty { entry.control.stages.first().first.label() }),
+                Modifier.size(24.dp))
+            else TriStateCheckboxMMD(state = ToggleableState(checked), onClick = null)
         }
+    }
+    DottedDivider()
+}
+
+@Composable
+internal fun TournamentPreview(
+    entry: Entry, mode: Mode, template: Boolean, error: Boolean, back: () -> Unit, choose: () -> Unit
+) {
+    BackHandler(onBack = back)
+    SecondaryLayout(entry.name, back) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                for ((i, stage) in entry.control.stages.withIndex()) {
+                    if (i > 0) DottedDivider()
+                    Column(Modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            TextMMD(stringResource(R.string.cc_period_number, i + 1), Modifier.weight(1f),
+                                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
+                            val moves = stage.moves
+                            TextMMD(if (moves == null) stringResource(R.string.cc_end)
+                                else stringResource(R.string.cc_after_n, moves), style = MaterialTheme.typography.bodyMedium)
+                        }
+                        Parameter(stringResource(R.string.cc_player_time),
+                            "${stage.first.minutes} " + stringResource(R.string.cc_min))
+                        Parameter(stringResource(if (mode == Mode.Fischer) R.string.cc_increment_move else R.string.cc_delay_move),
+                            "${stage.first.seconds} " + stringResource(R.string.cc_sec))
+                    }
+                }
+            }
+            if (error) TextMMD(stringResource(R.string.cc_error))
+            AppButton(stringResource(if (template) R.string.cc_use_template else R.string.cc_choose_time), choose)
+        }
+    }
+}
+
+@Composable
+private fun Parameter(label: String, value: String) {
+    Row(Modifier.fillMaxWidth()) {
+        TextMMD(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        TextMMD(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
     }
 }

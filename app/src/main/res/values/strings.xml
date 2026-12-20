@@ -113,4 +113,19 @@
     <string name="cc_edit_time">Edit time</string>
     <string name="cc_name">Name</string>
     <string name="cc_optional">Optional</string>
+    <string name="cc_manage">Manage</string>
+    <string name="cc_manage_title">Manage times</string>
+    <string name="cc_picked">Selected (%1$d)</string>
+    <string name="cc_tournaments">Tournaments</string>
+    <string name="cc_periods">%1$d stages</string>
+    <string name="cc_periods_many">%1$d stages</string>
+    <string name="cc_use_template">Use template</string>
+    <string name="cc_choose_time">Choose time</string>
+    <string name="cc_period_number">Stage %1$d</string>
+    <string name="cc_player_time">Time per player</string>
+    <string name="cc_increment_move">Increment per move</string>
+    <string name="cc_delay_move">Delay per move</string>
+    <string name="cc_unequal">Different times</string>
+    <string name="cc_short_time">time</string>
+    <string name="cc_short_moves">moves</string>
 </resources>
