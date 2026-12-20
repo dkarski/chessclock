@@ -84,10 +84,10 @@ internal fun ControlList(session: Session, back: () -> Unit, home: () -> Unit) {
                 }
             }
             if (error) TextMMD(stringResource(R.string.cc_error))
-            AppButton(stringResource(R.string.cc_add), {
-                deleting = false
-                editing = true
-            }, Modifier.fillMaxWidth().padding(vertical = 10.dp))
+            if (!deleting) {
+                AppButton(stringResource(R.string.cc_add), { editing = true },
+                    Modifier.fillMaxWidth().padding(vertical = 10.dp))
+            }
         }
     }
 }
