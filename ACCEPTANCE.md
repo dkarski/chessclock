@@ -34,17 +34,17 @@ This lists expected checks. Execution evidence is separate.
 | clock.warning | Each eligible side warns once on a downward crossing. | jvm | WarningTest.independentCrossings |
 | controls.asymmetry | Copy all stages and allow independent player allocations. | jvm | ControlsTest.splitAll |
 | controls.edit | Editing a number changes only the chosen field and stage on save. | jvm | ControlsTest.saveOnlyChosenField |
-| controls.identity | Only whole-side reversal preserves identity across stages. | jvm | ControlsTest.wholeReversalOnly |
+| controls.identity | Match equally named custom controls across whole-side reversal. | jvm | ControlsTest.wholeReversalOnly |
 | controls.input | Deleting to zero disables zero minutes only. | jvm | ControlsTest.digitEntry |
 | controls.keep | Keep the selection and deletions across restart. | jvm | ControlsTest.legacyTimedTargetsMergeWithoutLosingSelection |
 | controls.keep | Keep the selection and deletions across restart. | jvm | ControlsTest.restart |
-| controls.library | Start with twelve controls and select new or matching entries. | jvm | ControlsTest.defaultsAndSelection |
+| controls.library | Start with four fixed categories, select 5+0 and keep custom copies separate. | jvm | ControlsTest.defaultsAndSelection |
 | controls.limits | Allow up to five stages and require 1–99 moves only for move-based transitions. | jvm | ControlsTest.moveBounds |
-| controls.list | Sort the four groups by the shorter side first. | jvm | ControlsTest.order |
+| controls.list | Show custom controls first and preserve All or switch to Custom on creation. | jvm | ControlsTest.customFirstAndViewAfterAdd |
 | controls.orientation | The first saved orientation determines each clock face. | jvm | ControlsTest.retainFaces |
-| controls.presets | Restore one preset without duplicating existing entries. | jvm | ControlsTest.restoreOne |
+| controls.presets | Share immutable simple and tournament templates with the time editor. | jvm | ControlsTest.templatesRoundTripWithoutChangingBuiltIns |
 | controls.range | Keep out-of-range digits visible and disable saving that value. | jvm | ControlsTest.limits |
-| controls.remove | Only inactive entries can be removed. | jvm | ControlsTest.removeOnlyInactive |
+| controls.remove | Only custom entries can be edited and removed. Removing the active entry restores 5+0. | jvm | ControlsTest.onlyCustomCanBeManaged |
 | controls.stages | Only non-final move-based stages have a move limit. | jvm | ControlsTest.finalStage |
 | controls.stages | Only non-final move-based stages have a move limit. | jvm | ControlsTest.removingPeriodsKeepsOutgoingThresholdsAndClearsTheNewLast |
 | controls.summary | Show the method and all stages with side assignments. | jvm | ControlsTest.fullSummary |

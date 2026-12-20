@@ -10,21 +10,23 @@ class ControlsTest {
 
     // behavior: controls.library
     @Test fun defaultsAndSelection() {
-        val initial = Library()
-        assertEquals("1+0 2+1 3+0 3+2 5+0 5+3 10+0 10+5 15+10 30+0 60+0 90+30",
-            initial.items.joinToString(" ") { with(it.stages.single().first) { "$minutes+$seconds" } })
-        assertEquals(Control(5, 0), initial.selected)
-        val added = initial.select(multi)
-        assertEquals(multi, added.selected)
-        assertEquals(added, added.select(presets.first()).select(multi))
+        val library = Library()
+        assertEquals(15, defaults.size)
+        assertEquals(defaults.size, defaults.distinctBy { it.id }.size)
+        assertEquals(Control(5, 0), library.selected)
+        assertTrue(library.custom.isEmpty())
+        assertEquals(listOf(2, 5, 4, 4), defaults.groupBy { it.group }.values.map { it.size })
+        assertEquals("1+0 2+1 3+0 3+2 5+0 5+3 5+5 10+0 10+5 15+10 30+0 60+0 90+30",
+            defaults.take(13).joinToString(" ") { it.control.stages.single().first.label() })
     }
 
     // behavior: controls.identity
     @Test fun wholeReversalOnly() {
-        val saved = Library().select(multi)
-        assertEquals(saved, saved.select(multi.reversed()))
-        assertEquals(14, saved.select(Control(listOf(pair, pair), Transition.Time)).items.size)
-        assertEquals(14, saved.select(Control(listOf(multi.stages.first(), multi.reversed().stages.last()))).items.size)
+        val saved = Library().put(null, multi, "Liga")
+        assertEquals(saved, saved.put(null, multi.reversed(), "Liga"))
+        assertEquals(2, saved.put(null, multi, "Klub").custom.size)
+        assertEquals(2, saved.put(null, Control(listOf(pair, pair), Transition.Time), "Liga").custom.size)
+        assertEquals(2, saved.put(null, Control(listOf(multi.stages.first(), multi.reversed().stages.last())), "Liga").custom.size)
         assertFalse(Control(listOf(Stage(pair.first, pair.first))).asymmetric)
     }
 
@@ -32,36 +34,45 @@ class ControlsTest {
     @Test fun restart() {
         val file = Files.createTempFile("controls", ".bin").toFile()
         try {
-            val library = Library().select(multi).remove(presets.first())
-            LibraryStore(file).save(library.remove(multi))
-            assertEquals(library, LibraryStore(file).load())
+            val library = Library().put(null, multi, "  Łódź  ").put(null, Control(5, 0), "")
+            assertEquals("Łódź", library.custom.last().name)
+            val edited = library.put(library.active, Control(8, 2), "Partia")
+            assertEquals(library.active, edited.active)
+            assertEquals(Control(8, 2), edited.selected)
+            val saved = edited.delete(setOf(edited.custom.last().id))
+            LibraryStore(file).save(saved)
+            assertEquals(saved, LibraryStore(file).load())
             file.writeBytes(byteArrayOf(1))
             assertEquals(Library(), LibraryStore(file).load())
         } finally { file.delete() }
     }
 
     // behavior: controls.list
-    @Test fun order() {
-        val single = Control(listOf(pair))
-        val symmetric = Control(listOf(Stage(pair.first, moves = 1), Stage(pair.first)))
-        val shorter = Control(listOf(Stage(Allocation(6), Allocation(1))))
-        val library = Library(listOf(multi, single, symmetric, shorter, Control(5, 0)))
-        val sorted = library.sortedControls()
-        assertEquals(listOf(Control(5, 0), shorter, single, symmetric, multi), sorted)
-        assertEquals(sorted, library.select(single).sortedControls())
+    @Test fun customFirstAndViewAfterAdd() {
+        assertEquals(CollectionView.All, CollectionView.All.afterAdd())
+        for (view in CollectionView.entries.drop(1)) assertEquals(CollectionView.Custom, view.afterAdd())
+        val library = Library().put(null, multi, "").put(null, Control(5, 0), "")
+        assertEquals(library.active, library.items.first().id)
+        assertEquals(defaults, library.items.drop(2))
+        assertEquals(library.custom, library.choose("swiss").custom)
     }
 
     // behavior: controls.summary
     @Test fun fullSummary() {
-        assertEquals("Moves\nmoves 40 · Top 180+60  Bottom 3+2\nTop 180+60  Bottom 3+2",
-            multi.summary("Moves", "Top", "Bottom", "moves"))
+        assertEquals("Top 180+60 · Bottom 3+2 · After 40\nTop 180+60 · Bottom 3+2",
+            multi.summary("Top", "Bottom", "Time") { "After $it" })
+        assertEquals(multi, multi.toProgram().control())
     }
 
     // behavior: controls.remove
-    @Test fun removeOnlyInactive() {
-        val last = Library().let { it.items.fold(it) { lib, item -> lib.remove(item) } }
-        assertEquals(listOf(last.selected), last.items)
-        assertEquals(listOf(multi), last.select(multi).remove(last.selected).items)
+    @Test fun onlyCustomCanBeManaged() {
+        val library = Library().put(null, multi, "A").put(null, Control(5, 0), "B")
+        assertThrows(IllegalArgumentException::class.java) { library.put("cup", multi, "") }
+        assertEquals(library, library.delete(defaults.map { it.id }.toSet()))
+        assertEquals(library, library.delete(emptySet()))
+        assertEquals("5+0", library.delete(setOf(library.active)).active)
+        assertEquals(Library(), library.delete(library.custom.map { it.id }.toSet()))
+        assertEquals("swiss", library.choose("swiss").delete(setOf(library.active)).active)
     }
 
     // behavior: controls.input
@@ -90,12 +101,15 @@ class ControlsTest {
     }
 
     // behavior: controls.presets
-    @Test fun restoreOne() {
-        val lib = Library().remove(presets[0]).remove(presets[1])
-        val restored = lib.select(presets[0])
-        assertEquals(11, restored.items.size)
-        assertEquals(restored, restored.select(presets[0]))
-        assertEquals(presets[0], restored.selected)
+    @Test fun templatesRoundTripWithoutChangingBuiltIns() {
+        for (entry in defaults) assertEquals(entry.control, entry.control.toProgram().control())
+        val swiss = Library().choose("swiss").selected
+        assertEquals(listOf(40, 20, null), swiss.stages.map { it.moves })
+        assertEquals(listOf(100, 50, 15), swiss.stages.map { it.first.minutes })
+        val cup = Library().choose("cup").selected
+        assertEquals(listOf(40, null), cup.stages.map { it.moves })
+        assertEquals(listOf(90, 30), cup.stages.map { it.first.minutes })
+        assertTrue((swiss.stages + cup.stages).all { it.first.seconds == 30 })
     }
 
     // behavior: controls.stages
@@ -126,7 +140,7 @@ class ControlsTest {
         val choice = initial.timed().replace(1, PeriodDraft(Draft(2, 5))).control()
         val file = Files.createTempFile("stages", ".bin").toFile()
         try {
-            LibraryStore(file).save(Library().select(choice))
+            LibraryStore(file).save(Library().put(null, choice, ""))
             val restored = LibraryStore(file).load().selected.ready(Clock())
             assertEquals(Transition.Time, restored.transition)
             assertEquals(listOf(Stage(Allocation(5)), Stage(Allocation(2, 5))), restored.stages)
@@ -156,7 +170,7 @@ class ControlsTest {
 
     // behavior: controls.orientation
     @Test fun retainFaces() {
-        val library = Library().select(multi).select(Control(5, 0)).select(multi.reversed())
+        val library = Library().put(null, multi, "").choose("5+0").put(null, multi.reversed(), "")
         val clock = library.selected.ready(Clock())
         assertEquals(listOf(181 * 60000L, 182000L), clock.times)
         assertEquals(clock.times, Match(clock).resetConfirmed().clock.times)
@@ -210,12 +224,12 @@ class ControlsTest {
         try {
             var library = Library()
             for (p in listOf(timed, converted, timed)) {
-                LibraryStore(file).save(library.select(p.control()))
+                LibraryStore(file).save(library.put(null, p.control(), ""))
                 library = LibraryStore(file).load()
                 assertEquals(p.control(), library.selected)
                 assertEquals(p.rows.map { it.moves }, library.selected.stages.map { it.moves })
             }
-            assertEquals(presets.size + 2, library.items.size)
+            assertEquals(defaults.size + 2, library.items.size)
         } finally { file.delete() }
     }
 
@@ -233,10 +247,10 @@ class ControlsTest {
                 }
             }
             val library = LibraryStore(file).load()
-            assertEquals(2, library.items.size)
+            assertEquals(1, library.custom.size)
             assertEquals(Transition.Time, library.selected.transition)
             assertTrue(library.selected.stages.all { it.moves == null })
-            assertEquals("Time\n5+0\n2+1", library.selected.summary("Time", "", "", "Moves"))
+            assertEquals("Time\n5+0 → 2+1", library.selected.summary("", "", "Time") { error("unexpected target") })
             LibraryStore(file).save(library)
             assertEquals(library, LibraryStore(file).load())
         } finally { file.delete() }

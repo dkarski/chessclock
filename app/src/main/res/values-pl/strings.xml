@@ -96,4 +96,19 @@
     <string name="cc_paused">Tylko na pauzie</string>
     <string name="cc_clear_targets">Przełączyć wszystkie etapy na przejście po upływie czasu i usunąć progi ruchów?</string>
     <string name="cc_use_targets">Zastosować wpisane liczby ruchów do wszystkich przejść między etapami?</string>
+    <string name="cc_all">Wszystkie</string>
+    <string name="cc_custom">Własne</string>
+    <string name="cc_bullet">Bullet</string>
+    <string name="cc_blitz">Blitz</string>
+    <string name="cc_rapid">Rapid</string>
+    <string name="cc_classical">Klasyczne</string>
+    <string name="cc_choose_view">Wybierz widok</string>
+    <string name="cc_delete_title">Usunąć czasy?</string>
+    <string name="cc_delete_question">Usunąć zaznaczone konfiguracje (%1$d)?</string>
+    <string name="cc_reset_active">Aktywny czas wróci do 5+0.</string>
+    <string name="cc_empty_custom">Dodaj czas, aby utworzyć pierwszą własną konfigurację.</string>
+    <string name="cc_edit_entry">Edytuj %1$s</string>
+    <string name="cc_edit_time">Edytuj czas</string>
+    <string name="cc_name">Nazwa</string>
+    <string name="cc_optional">Opcjonalna</string>
 </resources>

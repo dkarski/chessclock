@@ -1,10 +1,15 @@
 package dev.dkarski.chessclock.data
 
 import android.content.Context
+import dev.dkarski.chessclock.CollectionView
 
 enum class MoveDisplay { Off, Always, Paused }
 class SettingsStore(context: Context) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    internal var collection: CollectionView
+        get() = CollectionView.entries.firstOrNull { it.name == prefs.getString("collection", null) } ?: CollectionView.All
+        set(value) = prefs.edit().putString("collection", value.name).apply()
 
     var moveDisplay: MoveDisplay
         get() = MoveDisplay.entries.firstOrNull { it.name == prefs.getString("moveDisplay", null) } ?: MoveDisplay.Off

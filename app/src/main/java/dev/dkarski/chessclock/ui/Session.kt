@@ -24,16 +24,16 @@ internal class Session(
     var library by mutableStateOf(initialLibrary)
         private set
 
-    fun change(value: Control, remove: Boolean, done: (Boolean) -> Unit) {
+    fun change(next: Library, activate: Boolean, done: (Boolean) -> Unit) {
         val clock = state.value.clock
         if (clearing || clock.phase == Phase.Paused || clock.phase == Phase.Running) return
-        val next = if (remove) library.remove(value) else library.select(value)
+        val refresh = activate || next.active != library.active || next.selected != library.selected
         val ready = next.selected.ready(clock)
         clearing = true
         disk.execute {
             val saved = try {
                 controls.save(next)
-                remove || persist(ready)
+                !refresh || persist(ready)
             } catch (e: IOException) {
                 Log.w("ChessClock", "Cannot save controls", e)
                 false
@@ -41,7 +41,7 @@ internal class Session(
             Handler(Looper.getMainLooper()).post {
                 if (saved) {
                     library = next
-                    if (!remove) state.value = Match(ready)
+                    if (refresh) state.value = Match(ready)
                 }
                 clearing = false
                 done(saved)

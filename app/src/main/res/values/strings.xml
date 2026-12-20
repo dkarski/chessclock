@@ -98,4 +98,19 @@
     <string name="cc_paused">Paused only</string>
     <string name="cc_clear_targets">Switch all stages to time-based transitions and remove all move targets?</string>
     <string name="cc_use_targets">Apply the entered move targets to all transitions?</string>
+    <string name="cc_all">All</string>
+    <string name="cc_custom">Custom</string>
+    <string name="cc_bullet">Bullet</string>
+    <string name="cc_blitz">Blitz</string>
+    <string name="cc_rapid">Rapid</string>
+    <string name="cc_classical">Classical</string>
+    <string name="cc_choose_view">Choose view</string>
+    <string name="cc_delete_title">Delete times?</string>
+    <string name="cc_delete_question">Delete selected time controls (%1$d)?</string>
+    <string name="cc_reset_active">The active time control will return to 5+0.</string>
+    <string name="cc_empty_custom">Add a time to create your first custom control.</string>
+    <string name="cc_edit_entry">Edit %1$s</string>
+    <string name="cc_edit_time">Edit time</string>
+    <string name="cc_name">Name</string>
+    <string name="cc_optional">Optional</string>
 </resources>

@@ -6,6 +6,16 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.TextRange
+import com.mudita.mmd.components.text_field.TextFieldMMD
+import dev.dkarski.chessclock.ui.components.HeaderButton
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
@@ -34,9 +44,15 @@ import com.mudita.mmd.components.switcher.SwitchMMD
 import dev.dkarski.ink.ui.DottedDivider
 
 @Composable
-internal fun TimeEditor(back: () -> Unit, error: Boolean, mode: Mode, save: (Control) -> Unit) {
+internal fun TimeEditor(back: () -> Unit, error: Boolean, mode: Mode, existing: Entry?, save: (Control, String) -> Unit) {
     var showPresets by rememberSaveable { mutableStateOf(false) }
-    var program by rememberSaveable { mutableStateOf(Program()) }
+    var program by rememberSaveable { mutableStateOf(existing?.control?.toProgram() ?: Program()) }
+    var name by rememberSaveable { mutableStateOf(existing?.name.orEmpty()) }
+    var naming by rememberSaveable { mutableStateOf(false) }
+    if (naming) {
+        NameEditor(name, { naming = false }) { name = it; naming = false }
+        return
+    }
     var selectedStage by rememberSaveable { mutableIntStateOf(0) }
     var stageDraft by rememberSaveable { mutableStateOf<Program?>(null) }
     var transitionDraft by rememberSaveable { mutableStateOf<Program?>(null) }
@@ -104,6 +120,7 @@ internal fun TimeEditor(back: () -> Unit, error: Boolean, mode: Mode, save: (Con
         selected != null -> stringResource(R.string.cc_select_stages)
         showPresets -> stringResource(R.string.cc_presets)
         detail -> stageTitle
+        existing != null -> stringResource(R.string.cc_edit_time)
         else -> stringResource(R.string.cc_add)
     }
     val overview = multiple && !detail
@@ -112,7 +129,7 @@ internal fun TimeEditor(back: () -> Unit, error: Boolean, mode: Mode, save: (Con
             { TextMMD(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black) }
         } else null
     SecondaryLayout(title, up, titleContent = compactTitle, actions = {
-        if (overview) {
+        if (overview && !showPresets) {
             HeaderOutlinedButton(stringResource(if (selected == null) R.string.cc_select else R.string.cancel)) {
                 selection = if (selected == null) emptyList() else null
             }
@@ -126,12 +143,19 @@ internal fun TimeEditor(back: () -> Unit, error: Boolean, mode: Mode, save: (Con
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 12.dp).padding(bottom = 10.dp)) {
             if (error) TextMMD(stringResource(R.string.cc_error))
             if (showPresets) {
-                Column(Modifier.verticalScroll(rememberScrollState()).padding(top = 10.dp)) {
-                    ControlGrid(presets, null, false) { preset ->
-                        val time = preset.stages.single().first
-                        val value = Draft(time.minutes, time.seconds)
-                        update(draft.replace(index, current.copy(time = value,
-                            bottom = current.bottom?.let { value }, original = current.original?.let { value })))
+                Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    PresetSections(singleOnly = detail) { entry ->
+                        val preset = entry.control
+                        if (preset.stages.size > 1) {
+                            val template = preset.toProgram()
+                            program = if (program.split) template.toggle() else template
+                        } else {
+                            val time = preset.stages.single().first
+                            val value = Draft(time.minutes, time.seconds)
+                            update(draft.replace(index, current.copy(time = value,
+                                bottom = current.bottom?.let { value }, original = current.original?.let { value })))
+                        }
                         showPresets = false
                     }
                 }
@@ -148,6 +172,11 @@ internal fun TimeEditor(back: () -> Unit, error: Boolean, mode: Mode, save: (Con
                     listScroll.scrollTo(listScroll.maxValue)
             }
             Column(Modifier.weight(1f).verticalScroll(listScroll).padding(top = 8.dp)) {
+                if (!detail && selected == null) {
+                    ValueRow(stringResource(R.string.cc_name), name.ifBlank { stringResource(R.string.cc_optional) }, singleLine = true) {
+                        naming = true
+                    }
+                } else if (selected != null) Spacer(Modifier.height(48.dp))
                 if (overview) {
                     program.rows.forEachIndexed { i, row ->
                         StageSummary(i, row, i == program.rows.lastIndex, program.method, selected?.contains(i)) {
@@ -214,7 +243,7 @@ internal fun TimeEditor(back: () -> Unit, error: Boolean, mode: Mode, save: (Con
                     stageDraft = null
                 })
             } else {
-                AppButton(stringResource(R.string.cc_set), { save(program.control()) }, enabled = program.invalid < 0)
+                AppButton(stringResource(R.string.cc_save), { save(program.control(), name) }, enabled = program.invalid < 0)
             }
         }
     }
@@ -244,13 +273,14 @@ private fun Chevron() {
 }
 
 @Composable
-private fun ValueRow(label: String, value: String, click: () -> Unit) {
+private fun ValueRow(label: String, value: String, singleLine: Boolean = false, click: () -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).actionRow(click).padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically) {
         TextMMD(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
         TextMMD(value, modifier = Modifier.widthIn(max = 160.dp).padding(start = 4.dp),
             style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.End)
+            maxLines = if (singleLine) 1 else Int.MAX_VALUE,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = TextAlign.End)
         Chevron()
     }
 }
@@ -408,4 +438,30 @@ private fun TransitionEditor(
 
 @androidx.compose.ui.tooling.preview.Preview(widthDp = 360, heightDp = 600)
 @Composable
-private fun EditorPreview() = dev.dkarski.chessclock.ui.theme.AppTheme { TimeEditor({}, false, Mode.Fischer, {}) }
+private fun EditorPreview() = dev.dkarski.chessclock.ui.theme.AppTheme { TimeEditor({}, false, Mode.Fischer, null) { _, _ -> } }
+
+@Composable
+private fun NameEditor(initial: String, cancel: () -> Unit, save: (String) -> Unit) {
+    var value by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(initial, TextRange(initial.length)))
+    }
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    fun finish() { keyboard?.hide(); save(value.text.trim()) }
+    BackHandler(onBack = cancel)
+    SecondaryLayout(stringResource(R.string.cc_name), cancel, actions = {
+        HeaderButton(stringResource(R.string.cc_save), ::finish)
+    }) { padding ->
+        Column(Modifier.padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp)) {
+            TextFieldMMD(value = value, onValueChange = { input ->
+                if (input.text.length <= 48 && input.text.none { it.isISOControl() }) value = input
+            }, label = { TextMMD(stringResource(R.string.cc_optional)) },
+                modifier = Modifier.fillMaxWidth().focusRequester(focus), singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { finish() }))
+            TextMMD("${value.text.length}/48", modifier = Modifier.padding(top = 8.dp))
+        }
+    }
+    LaunchedEffect(Unit) { focus.requestFocus(); keyboard?.show() }
+    DisposableEffect(Unit) { onDispose { keyboard?.hide() } }
+}

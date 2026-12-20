@@ -21,30 +21,72 @@ internal data class Control(val stages: List<Stage>, val transition: Transition 
     fun ready(previous: Clock) = Clock(stages, previous.mode, transition = transition, warning = previous.warning)
 }
 
-internal val presets = listOf(
-    Control(1, 0), Control(2, 1), Control(3, 0), Control(3, 2),
-    Control(5, 0), Control(5, 3), Control(10, 0), Control(10, 5),
-    Control(15, 10), Control(30, 0), Control(60, 0), Control(90, 30)
+internal enum class CollectionView { All, Custom, Bullet, Blitz, Rapid, Classical;
+    fun afterAdd() = if (this == All) All else Custom
+}
+
+internal data class Entry(
+    val id: String,
+    val control: Control,
+    val name: String = "",
+    val group: CollectionView = CollectionView.Custom
 )
 
-internal data class Library(val items: List<Control> = presets, val selected: Control = Control(5, 0)) {
-    fun select(value: Control): Library {
-        val reverse = value.reversed()
-        val existing = items.find { it == value || it == reverse }
-        return if (existing == null) Library(items + value, value) else copy(selected = existing)
+private fun simple(group: CollectionView, vararg times: Pair<Int, Int>) =
+    times.map { (m, s) -> Entry("$m+$s", Control(m, s), group = group) }
+
+internal val defaults =
+    simple(CollectionView.Bullet, 1 to 0, 2 to 1) +
+    simple(CollectionView.Blitz, 3 to 0, 3 to 2, 5 to 0, 5 to 3, 5 to 5) +
+    simple(CollectionView.Rapid, 10 to 0, 10 to 5, 15 to 10, 30 to 0) +
+    simple(CollectionView.Classical, 60 to 0, 90 to 30) + listOf(
+        Entry("cup", Control(listOf(Stage(Allocation(90, 30), moves = 40),
+            Stage(Allocation(30, 30)))), "World Cup 2025", CollectionView.Classical),
+        Entry("swiss", Control(listOf(Stage(Allocation(100, 30), moves = 40),
+            Stage(Allocation(50, 30), moves = 20), Stage(Allocation(15, 30)))),
+            "Grand Swiss 2025", CollectionView.Classical)
+    )
+
+internal data class Library(val custom: List<Entry> = emptyList(), val active: String = "5+0") {
+    val items get() = custom + defaults
+    val selected get() = items.first { it.id == active }.control
+
+    fun choose(id: String): Library {
+        require(items.any { it.id == id })
+        return copy(active = id)
     }
 
-    fun remove(value: Control) = if (selected == value) this else copy(items = items - value)
+    fun put(id: String?, value: Control, name: String): Library {
+        val label = name.trim()
+        require(label.length <= 48 && label.none { it.isISOControl() })
+        if (id != null) {
+            require(custom.any { it.id == id })
+            return copy(custom = custom.map { if (it.id == id) it.copy(control = value, name = label) else it })
+        }
+        val existing = custom.firstOrNull {
+            it.name == label && (it.control == value || it.control == value.reversed())
+        }
+        val entry = existing ?: Entry(java.util.UUID.randomUUID().toString(), value, label)
+        return Library(listOf(entry) + custom.filterNot { it.id == entry.id }, entry.id)
+    }
+
+    fun delete(ids: Set<String>): Library {
+        val kept = custom.filterNot { it.id in ids }
+        return Library(kept, if (custom.any { it.id == active && it.id in ids }) "5+0" else active)
+    }
 }
 
 internal class LibraryStore(private val file: File) {
     fun save(library: Library) {
         val tmp = File(file.parentFile, file.name + ".tmp")
         DataOutputStream(tmp.outputStream().buffered()).use { out ->
-            out.writeInt(1)
-            out.writeInt(library.items.indexOf(library.selected))
-            out.writeInt(library.items.size)
-            for (item in library.items) {
+            out.writeInt(2)
+            out.writeUTF(library.active)
+            out.writeInt(library.custom.size)
+            for (entry in library.custom) {
+                out.writeUTF(entry.id)
+                out.writeUTF(entry.name)
+                val item = entry.control
                 out.writeUTF(item.transition.name)
                 out.writeByte(item.stages.size)
                 for (stage in item.stages) {
@@ -61,25 +103,44 @@ internal class LibraryStore(private val file: File) {
 
     fun load(): Library = try {
         DataInputStream(file.inputStream().buffered()).use { input ->
-            require(input.readInt() == 1)
-            val index = input.readInt()
+            val version = input.readInt().also { require(it in 1..2) }
+            val index = if (version == 1) input.readInt() else -1
+            val active = if (version == 2) input.readUTF() else ""
             val count = input.readInt()
-            require(count in 1..(file.length() / 10))
+            require(count in 0..(file.length() / 10))
             fun allocation() = Allocation(input.readUnsignedByte(), input.readUnsignedByte())
-            val items = List(count) {
+            fun readControl(): Control {
                 val method = Transition.valueOf(input.readUTF())
-                Control(List(input.readUnsignedByte()) {
+                return Control(List(input.readUnsignedByte()) {
                     Stage(allocation(), allocation(), input.readUnsignedByte().takeIf { it > 0 && method == Transition.Moves })
                 }, method)
             }
-            require(index in items.indices && input.read() == -1)
-            // Older timed entries may differ only by a discarded target or player orientation.
-            val unique = linkedMapOf<Control, Control>()
-            for (item in items) {
-                val first = unique[item.reversed()] ?: item
-                unique[item] = first
+            val result = if (version == 2) {
+                val ids = defaults.map { it.id }.toMutableSet()
+                val entries = List(count) {
+                    val id = input.readUTF().also { require(it.isNotBlank() && ids.add(it)) }
+                    val name = input.readUTF().also { require(it.length <= 48) }
+                    Entry(id, readControl(), name)
+                }
+                Library(entries).choose(active)
+            } else {
+                // In v1 only the original twelve simple controls were built in.
+                val original = defaults.filter { it.control.stages.size == 1 && it.id != "5+5" }
+                val known = original.associateBy { it.control }.toMutableMap()
+                val entries = mutableListOf<Entry>()
+                var selected = ""
+                repeat(count) { i ->
+                    val control = readControl()
+                    val match = known[control] ?: known[control.reversed()] ?: Entry("legacy-$i", control).also {
+                        known[control] = it
+                        entries.add(it)
+                    }
+                    if (index == i) selected = match.id
+                }
+                Library(entries).choose(selected)
             }
-            Library(unique.values.distinct(), unique.getValue(items[index]))
+            require(input.read() == -1)
+            result
         }
     } catch (_: IOException) {
         Library()
@@ -88,22 +149,19 @@ internal class LibraryStore(private val file: File) {
     }
 }
 
-internal val Control.group get() = (if (stages.size > 1) 2 else 0) + (if (asymmetric) 1 else 0)
-private val Allocation.rank get() = minutes * 61 + seconds
-internal fun Library.sortedControls() = items.sortedWith(compareBy(
-    { it.group },
-    { minOf(it.stages.first().first.rank, it.stages.first().second.rank) },
-    { maxOf(it.stages.first().first.rank, it.stages.first().second.rank) }
-))
-
 internal fun Allocation.label() = "$minutes+$seconds"
 
-internal fun Control.summary(method: String, top: String, bottom: String, moves: String) = buildString {
-    if (stages.size > 1) appendLine(method)
-    stages.forEachIndexed { index, stage ->
-        if (index > 0) appendLine()
-        if (stage.moves != null) append("$moves ${stage.moves} · ")
-        if (asymmetric) append("$top ${stage.first.label()}  $bottom ${stage.second.label()}")
-        else append(stage.first.label())
-    }
+internal fun Control.summary(top: String, bottom: String, timed: String, after: (Int) -> String): String =
+    stages.joinToString(if (asymmetric || transition == Transition.Moves) "\n" else " → ") { stage ->
+        val time = if (asymmetric) "$top ${stage.first.label()} · $bottom ${stage.second.label()}"
+            else stage.first.label()
+        if (stage.moves != null) "$time · ${after(stage.moves)}" else time
+    }.let { if (transition == Transition.Time) "$timed\n$it" else it }
+
+internal fun Control.toProgram(): Program {
+    fun Allocation.draft() = Draft(minutes, seconds)
+    return Program(stages.map {
+        val time = it.first.draft()
+        if (asymmetric) PeriodDraft(time, it.moves, it.second.draft(), time) else PeriodDraft(time, it.moves)
+    }, transition)
 }
