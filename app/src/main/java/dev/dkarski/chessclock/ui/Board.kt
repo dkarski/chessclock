@@ -71,7 +71,7 @@ private fun PlayingWindow(running: Boolean) {
 }
 
 @Composable
-internal fun Board(state: MutableState<Match>, settings: () -> Unit, session: Session? = null) {
+internal fun Board(state: MutableState<Match>, settings: () -> Unit, session: Session? = null, choose: () -> Unit = {}) {
     val match = state.value
     fun update(value: Match) { session?.update(value) ?: run { state.value = value } }
     val anchor = match.clock
@@ -118,21 +118,6 @@ internal fun Board(state: MutableState<Match>, settings: () -> Unit, session: Se
         }
         return
     }
-    var choosing by remember { mutableStateOf(false) }
-    BackHandler(choosing) { choosing = false }
-    if (choosing) {
-        Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.Center) {
-            TextMMD(stringResource(R.string.clock_control), fontSize = 24.sp)
-            for (preset in listOf(Clock(), Clock(3, 2))) {
-                ButtonMMD(
-                    onClick = { update(Match(preset)); choosing = false },
-                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp).height(64.dp)
-                ) { TextMMD("${preset.minutes}+${preset.bonus}") }
-            }
-        }
-        return
-    }
-
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.White), contentAlignment = Alignment.Center) {
         val bar = maxOf(54.dp, maxWidth * .17f)
         Column {
@@ -165,11 +150,13 @@ internal fun Board(state: MutableState<Match>, settings: () -> Unit, session: Se
                         update(Match(clock.resume(uptimeMillis())))
                     }
                 } else {
-                    Box(center.action { choosing = true }, contentAlignment = Alignment.Center) {
-                        TextMMD("${clock.minutes}+${clock.bonus}", fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                    Box(center.action { if (anchor.phase != clock.phase) update(Match(clock)); choose() }, contentAlignment = Alignment.Center) {
+                        val simple = clock.stages.size == 1 && clock.stages.first().first == clock.stages.first().second
+                        TextMMD(if (simple) "${clock.minutes}+${clock.bonus}" else stringResource(R.string.clock_control),
+                            fontSize = if (simple) 25.sp else 17.sp, fontWeight = FontWeight.Bold)
                     }
                 }
-                Control(R.drawable.ic_settings, R.string.settings_title, slot, settings)
+                Control(R.drawable.ic_settings, R.string.settings_title, slot) { if (anchor.phase != clock.phase) update(Match(clock)); settings() }
             }
         }
     }
@@ -212,7 +199,7 @@ private fun Face(clock: Clock, now: Long, i: Int, modifier: Modifier, press: (Lo
             }
         }
     BoxWithConstraints(face, contentAlignment = Alignment.Center) {
-        val size = minOf(maxWidth * .365f, maxHeight * .54f)
+        val size = minOf(maxWidth * minOf(.365f, 1.53f / time.length), maxHeight * .54f)
         val font = with(androidx.compose.ui.platform.LocalDensity.current) { size.toSp() }
         androidx.compose.material3.Text(time, color = ink, fontFamily = FontFamily.Monospace,
             fontWeight = FontWeight.Bold, fontSize = font, lineHeight = font, maxLines = 1)

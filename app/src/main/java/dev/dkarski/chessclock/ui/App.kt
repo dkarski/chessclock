@@ -18,16 +18,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import dev.dkarski.chessclock.AppConfig
+import dev.dkarski.chessclock.Phase
 import dev.dkarski.chessclock.R
 import dev.dkarski.chessclock.data.AppLanguages
 import dev.dkarski.chessclock.ui.components.SecondaryLayout
 
-enum class Screen { Home, Settings, Language, About, AboutPrivacy, AboutTerms, AboutLicenses, TipJar }
+enum class Screen { Home, Controls, Settings, Language, About, AboutPrivacy, AboutTerms, AboutLicenses, TipJar }
 
 /** Where Back goes from each screen; null = leave the app. Add domain screens here. */
 internal fun Screen.parent(): Screen? = when (this) {
     Screen.Home -> null
-    Screen.Settings -> Screen.Home
+    Screen.Controls, Screen.Settings -> Screen.Home
     Screen.Language, Screen.About -> Screen.Settings
     Screen.TipJar -> if (AppConfig.TIP_JAR_IN_ABOUT) Screen.About else Screen.Settings
     Screen.AboutPrivacy, Screen.AboutTerms, Screen.AboutLicenses -> Screen.About
@@ -47,7 +48,18 @@ fun App(
     val session = rememberSession() ?: return
     var screen by rememberSaveable { mutableStateOf(Screen.Home) }
     val screenStates = rememberSaveableStateHolder()
-    val back: () -> Unit = { screen.parent()?.let { screen = it } }
+    var origin by rememberSaveable { mutableStateOf(Screen.Home) }
+    val back: () -> Unit = {
+        if (screen == Screen.Controls) {
+            screenStates.removeState(Screen.Controls.name)
+            screen = origin
+        } else screen.parent()?.let { screen = it }
+    }
+    val choose = {
+        origin = screen
+        screen = Screen.Controls
+    }
+    val editable = session.state.value.clock.phase in listOf(Phase.Ready, Phase.End)
     BackHandler(enabled = screen.parent() != null, onBack = back)
     val about = remember(context) {
         AboutInfo(
@@ -63,7 +75,11 @@ fun App(
     Surface(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), color = MaterialTheme.colorScheme.background) {
         screenStates.SaveableStateProvider(screen.name) {
             when (screen) {
-                Screen.Home -> Board(session.state, { screen = Screen.Settings }, session)
+                Screen.Home -> Board(session.state, { screen = Screen.Settings }, session, choose)
+                Screen.Controls -> ControlList(session, back) {
+                    screenStates.removeState(Screen.Controls.name)
+                    screen = Screen.Home
+                }
                 Screen.Settings -> SecondaryLayout(stringResource(R.string.settings_title), back) { padding ->
                     SettingsScreen(
                         vibration = vibration,
@@ -73,7 +89,10 @@ fun App(
                         onAbout = { contactCopied = false; screen = Screen.About },
                         onTipJar = if (supportEnabled && !AppConfig.TIP_JAR_IN_ABOUT) { { screen = Screen.TipJar } } else null,
                         contentPadding = padding,
-                        appSettings = appSettings,
+                        appSettings = {
+                            if (editable) SettingsRow(stringResource(R.string.clock_control), choose)
+                            appSettings?.invoke()
+                        },
                         bottomAction = settingsBottomAction,
                     )
                 }

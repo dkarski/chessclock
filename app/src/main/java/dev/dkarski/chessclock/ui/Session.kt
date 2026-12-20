@@ -17,7 +17,38 @@ import kotlinx.coroutines.withContext
 private val disk = Executors.newSingleThreadExecutor()
 private val dispatcher = disk.asCoroutineDispatcher()
 
-internal class Session(private val store: SessionStore, initial: Clock) {
+internal class Session(
+    private val store: SessionStore, initial: Clock,
+    private val controls: LibraryStore, initialLibrary: Library
+) {
+    var library by mutableStateOf(initialLibrary)
+        private set
+
+    fun change(value: Control, remove: Boolean, done: (Boolean) -> Unit) {
+        val clock = state.value.clock
+        if (clearing || clock.phase == Phase.Paused || clock.phase == Phase.Running) return
+        val next = if (remove) library.remove(value) else library.select(value)
+        val ready = next.selected.ready(clock)
+        clearing = true
+        disk.execute {
+            val saved = try {
+                controls.save(next)
+                remove || persist(ready)
+            } catch (e: IOException) {
+                Log.w("ChessClock", "Cannot save controls", e)
+                false
+            }
+            Handler(Looper.getMainLooper()).post {
+                if (saved) {
+                    library = next
+                    if (!remove) state.value = Match(ready)
+                }
+                clearing = false
+                done(saved)
+            }
+        }
+    }
+
     val state = mutableStateOf(Match(initial))
 
     private var clearing = false
@@ -61,11 +92,12 @@ internal fun rememberSession(): Session? {
     val context = LocalContext.current.applicationContext
     var session by remember { mutableStateOf<Session?>(null) }
     LaunchedEffect(context) {
-        val (store, clock) = withContext(dispatcher) {
+        session = withContext(dispatcher) {
             val file = SessionStore(File(context.noBackupFilesDir, "match.bin"))
-            file to (file.load() ?: Clock())
+            val controls = LibraryStore(File(context.noBackupFilesDir, "controls.bin"))
+            val library = controls.load()
+            Session(file, file.load() ?: library.selected.ready(Clock()), controls, library)
         }
-        session = Session(store, clock)
     }
     return session
 }

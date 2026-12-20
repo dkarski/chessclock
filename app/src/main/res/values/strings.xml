@@ -52,4 +52,23 @@
     <string name="clock_control">Time control</string>
     <string name="clock_confirm">Reset game?</string>
     <string name="clock_reset">Reset</string>
+    <string name="cc_add">Add time</string>
+    <string name="cc_remove">Remove</string>
+    <string name="cc_finish">Done</string>
+    <string name="cc_by_moves">After moves</string>
+    <string name="cc_by_time">On timeout</string>
+    <string name="cc_moves">Moves</string>
+    <string name="cc_top">Top</string>
+    <string name="cc_bottom">Bottom</string>
+    <string name="cc_error">Could not save</string>
+    <string name="cc_min">min</string>
+    <string name="cc_sec">s</string>
+    <string name="cc_presets">Presets</string>
+    <string name="cc_set">Set</string>
+    <string name="cc_delete">Delete digit</string>
+    <string name="cc_stage">Stage</string>
+    <string name="cc_add_stage">Add stage</string>
+    <string name="cc_remove_stage">Remove last</string>
+    <string name="cc_correct">Fix stage</string>
+    <string name="cc_split">Different times for players</string>
 </resources>

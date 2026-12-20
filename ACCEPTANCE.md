@@ -30,6 +30,21 @@ This lists expected checks. Execution evidence is separate.
 | clock.tie | Equal timestamps form one decision. | jvm | ContactTest.simultaneous |
 | clock.undo | Paused undo restores both players and warning eligibility before the last move. | jvm | HistoryTest.rewindAcrossStage |
 | clock.warning | Each eligible side warns once on a downward crossing. | jvm | WarningTest.independentCrossings |
+| controls.asymmetry | Copy all stages and allow independent player allocations. | jvm | ControlsTest.splitAll |
+| controls.identity | Only whole-side reversal preserves identity across stages. | jvm | ControlsTest.wholeReversalOnly |
+| controls.input | Deleting to zero disables zero minutes only. | jvm | ControlsTest.digitEntry |
+| controls.keep | Keep the selection and deletions across restart. | jvm | ControlsTest.restart |
+| controls.library | Start with twelve controls and select new or matching entries. | jvm | ControlsTest.defaultsAndSelection |
+| controls.limits | Allow up to five stages and one through 99 moves. | jvm | ControlsTest.moveBounds |
+| controls.list | Sort the four groups by the shorter side first. | jvm | ControlsTest.order |
+| controls.orientation | The first saved orientation determines each clock face. | jvm | ControlsTest.retainFaces |
+| controls.presets | Restore one preset without duplicating existing entries. | jvm | ControlsTest.restoreOne |
+| controls.range | Retain invalid digits until both fields are corrected. | jvm | ControlsTest.limits |
+| controls.remove | Only inactive entries can be removed. | jvm | ControlsTest.removeOnlyInactive |
+| controls.stages | Only non-final stages have a move limit. | jvm | ControlsTest.finalStage |
+| controls.summary | Show the method and all stages with side assignments. | jvm | ControlsTest.fullSummary |
+| controls.symmetric | Restore original times while preserving structural edits. | jvm | ControlsTest.restoreOriginal |
+| controls.transition | Retain the transition method and locate invalid fields. | jvm | ControlsTest.stagesPersist |
 | language.search | Clear resets the filter. Back closes search. Selecting a result returns to Settings and clears search for the next visit. | system | search |
 | navigation.home | Back from Settings returns home. Back from home leaves the app. | jvm | NavigationTest.home leaves the app and settings returns home |
 | navigation.settings | Back from Language and About returns to Settings. | jvm | NavigationTest.settings screens return to settings |
