@@ -124,11 +124,13 @@ fun SettingsRow(
     onClick: () -> Unit,
     @DrawableRes chevron: Int = R.drawable.ic_chevron_right,
     value: String? = null,
+    enabled: Boolean = true,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick, role = Role.Button, interactionSource = null, indication = null)
+            .then(if (enabled) Modifier.clickable(onClick = onClick, role = Role.Button, interactionSource = null, indication = null)
+                else Modifier.clearAndSetSemantics { contentDescription = listOfNotNull(label, value).joinToString(", ") })
             .heightIn(min = ListRowHeight).padding(end = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -143,7 +145,9 @@ fun SettingsRow(
                 modifier = Modifier.padding(start = 12.dp, end = 4.dp).widthIn(max = 170.dp),
             )
         }
-        Icon(painterResource(chevron), contentDescription = null, modifier = Modifier.size(28.dp), tint = MaterialTheme.colorScheme.onSurface)
+        // A read-only row has no chevron: nothing opens from it.
+        if (enabled) Icon(painterResource(chevron), contentDescription = null, modifier = Modifier.size(28.dp), tint = MaterialTheme.colorScheme.onSurface)
+        else Spacer(Modifier.size(28.dp))
     }
 }
 

@@ -122,4 +122,11 @@
     <string name="cc_unequal">Różne czasy</string>
     <string name="cc_short_time">czas</string>
     <string name="cc_short_moves">ruchy</string>
+    <string name="cc_game_options">Opcje gry</string>
+    <string name="cc_mode">Tryb zegara</string>
+    <string name="cc_mode_fischer">Fischer</string>
+    <string name="cc_mode_bronstein">Bronstein</string>
+    <string name="cc_mode_delay">Simple Delay</string>
+    <string name="cc_mode_standard">Standard</string>
+    <string name="cc_locked">Zablokowane w trakcie partii</string>
 </resources>

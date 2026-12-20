@@ -47,5 +47,8 @@
   {"id":"navigation.settings","expect":"Back from Language and About returns to Settings.","requires":["jvm","system"]},
   {"id":"language.search","expect":"Clear resets the filter. Back closes search. Selecting a result returns to Settings and clears search for the next visit.","requires":["system"]},
   {"id":"support.qr","expect":"The support QR code decodes to the configured URL.","requires":["jvm"]},
+  {"id":"settings.game","expect":"The bar and Settings open the same time choice; on pause time control and mode are read-only and other preferences keep the paused game.","requires":["jvm"]},
+  {"id":"settings.mode","expect":"The global mode covers both sides, zero seconds mean Standard and the mode is locked once a game starts.","requires":["jvm"]},
+  {"id":"settings.persistence","expect":"Preferences and the game mode survive restart, language change and returning from submenus.","requires":["jvm"]},
   {"id":"settings.readability","expect":"Settings labels are legible in every theme offered by the app on the target panel.","requires":["manual"]}
 ]

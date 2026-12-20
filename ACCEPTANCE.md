@@ -62,5 +62,9 @@ This lists expected checks. Execution evidence is separate.
 | session.crash | Only a complete committed checkpoint can be restored after interruption. | jvm | SessionTest.interruptedAndCorrupted |
 | session.restore | Restart restores a paused match including history and warning state without offline time. | jvm | SessionTest.restartedBeforePreviousUptime |
 | session.restore | Restart restores a paused match including history and warning state without offline time. | jvm | SessionTest.timedSessionKeepsActualCountsWithoutTargets |
+| settings.game | The bar and Settings open the same time choice; on pause time control and mode are read-only and other preferences keep the paused game. | jvm | GameOptionsTest.pausedGameSurvivesPreferenceChanges |
+| settings.mode | The global mode covers both sides, zero seconds mean Standard and the mode is locked once a game starts. | jvm | GameOptionsTest.modeAppliesToBothSidesAndKeepsDigits |
+| settings.mode | The global mode covers both sides, zero seconds mean Standard and the mode is locked once a game starts. | jvm | GameOptionsTest.modeChangesOnlyBeforeStartOrAfterEnd |
+| settings.persistence | Preferences and the game mode survive restart, language change and returning from submenus. | jvm | GameOptionsTest.gameKeepsItsModeAcrossRestartAndReset |
 | settings.readability | Settings labels are legible in every theme offered by the app on the target panel. | manual | human review |
 | support.qr | The support QR code decodes to the configured URL. | jvm | SupportQrTest.QR decodes to the exact configured URL |

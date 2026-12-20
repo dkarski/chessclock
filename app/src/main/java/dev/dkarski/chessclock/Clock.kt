@@ -193,3 +193,11 @@ fun Match.interrupt(time: Long): Match =
     if (clock.phase == Phase.Running) Match(clock.pause(time)) else this
 
 fun Match.resetConfirmed(): Match = Match(Clock(clock.stages, clock.mode, transition = clock.transition, warning = clock.warning))
+
+/** Zero seconds on every side mean plain Standard timing, whatever the chosen mode. */
+val Clock.standard get() = stages.all { stage -> (0..1).all { stage[it].seconds == 0 } }
+
+/** The mode is global and may change only before a game starts or after one has ended. */
+fun Match.withMode(mode: Mode): Match =
+    if (clock.mode == mode || (clock.phase != Phase.Ready && clock.phase != Phase.End)) this
+    else Match(Clock(clock.stages, mode, transition = clock.transition, warning = clock.warning))

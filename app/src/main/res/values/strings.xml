@@ -124,4 +124,11 @@
     <string name="cc_unequal">Different times</string>
     <string name="cc_short_time">time</string>
     <string name="cc_short_moves">moves</string>
+    <string name="cc_game_options">Game options</string>
+    <string name="cc_mode">Clock mode</string>
+    <string name="cc_mode_fischer">Fischer</string>
+    <string name="cc_mode_bronstein">Bronstein</string>
+    <string name="cc_mode_delay">Simple Delay</string>
+    <string name="cc_mode_standard">Standard</string>
+    <string name="cc_locked">Locked during a game</string>
 </resources>

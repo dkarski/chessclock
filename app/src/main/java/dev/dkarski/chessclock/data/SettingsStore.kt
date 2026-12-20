@@ -2,6 +2,7 @@ package dev.dkarski.chessclock.data
 
 import android.content.Context
 import dev.dkarski.chessclock.CollectionView
+import dev.dkarski.chessclock.Mode
 
 enum class MoveDisplay { Off, Always, Paused }
 class SettingsStore(context: Context) {
@@ -14,6 +15,11 @@ class SettingsStore(context: Context) {
     var moveDisplay: MoveDisplay
         get() = MoveDisplay.entries.firstOrNull { it.name == prefs.getString("moveDisplay", null) } ?: MoveDisplay.Off
         set(value) = prefs.edit().putString("moveDisplay", value.name).apply()
+
+    /** Global timing mode. It seeds a new session; a saved game keeps the mode it started with. */
+    var mode: Mode
+        get() = Mode.entries.firstOrNull { it.name == prefs.getString("mode", null) } ?: Mode.Fischer
+        set(value) = prefs.edit().putString("mode", value.name).apply()
 
     /** Vibration on app interactions (also off when touch vibration is off in the phone settings). */
     var vibration: Boolean

@@ -37,6 +37,8 @@ import com.mudita.mmd.components.text.TextMMD
 import dev.dkarski.chessclock.Clock
 import dev.dkarski.chessclock.data.MoveDisplay
 import dev.dkarski.chessclock.Match
+import dev.dkarski.chessclock.Mode
+import dev.dkarski.chessclock.standard
 import dev.dkarski.chessclock.Phase
 import dev.dkarski.chessclock.R
 import dev.dkarski.chessclock.ui.theme.AppTheme
@@ -159,8 +161,16 @@ internal fun Board(state: MutableState<Match>, settings: () -> Unit, session: Se
                 } else {
                     Box(center.action { if (anchor.phase != clock.phase) update(Match(clock)); choose() }, contentAlignment = Alignment.Center) {
                         val simple = clock.stages.size == 1 && clock.stages.first().first == clock.stages.first().second
-                        TextMMD(if (simple) "${clock.minutes}+${clock.bonus}" else stringResource(R.string.clock_control),
-                            fontSize = if (simple) 25.sp else 17.sp, fontWeight = FontWeight.Bold)
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            TextMMD(if (simple) "${clock.minutes}+${clock.bonus}" else stringResource(R.string.clock_control),
+                                fontSize = if (simple) 25.sp else 17.sp, fontWeight = FontWeight.Bold)
+                            // Players see the timing method before the first move whenever it is not the default.
+                            if (clock.mode != Mode.Fischer) TextMMD(stringResource(when {
+                                clock.standard -> R.string.cc_mode_standard
+                                clock.mode == Mode.Bronstein -> R.string.cc_mode_bronstein
+                                else -> R.string.cc_mode_delay
+                            }), fontSize = 14.sp, maxLines = 1)
+                        }
                     }
                 }
                 Control(R.drawable.ic_settings, R.string.settings_title, slot) { if (anchor.phase != clock.phase) update(Match(clock)); settings() }

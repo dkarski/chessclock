@@ -23,18 +23,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import dev.dkarski.chessclock.AppConfig
+import androidx.compose.ui.unit.dp
+import dev.dkarski.chessclock.Mode
 import dev.dkarski.chessclock.Phase
+import dev.dkarski.chessclock.label
+import com.mudita.mmd.components.text.TextMMD
+import dev.dkarski.ink.ui.DottedDivider
 import dev.dkarski.chessclock.R
 import dev.dkarski.chessclock.data.AppLanguages
 import dev.dkarski.chessclock.ui.components.SecondaryLayout
 
-enum class Screen { Home, Controls, Settings, Counter, Language, About, AboutPrivacy, AboutTerms, AboutLicenses, TipJar }
+enum class Screen { Home, Controls, Settings, GameOptions, Mode, Counter, Language, About, AboutPrivacy, AboutTerms, AboutLicenses, TipJar }
 
 /** Where Back goes from each screen; null = leave the app. Add domain screens here. */
 internal fun Screen.parent(): Screen? = when (this) {
     Screen.Home -> null
     Screen.Controls, Screen.Settings -> Screen.Home
-    Screen.Counter, Screen.Language, Screen.About -> Screen.Settings
+    Screen.GameOptions, Screen.Language, Screen.About -> Screen.Settings
+    Screen.Mode, Screen.Counter -> Screen.GameOptions
     Screen.TipJar -> if (AppConfig.TIP_JAR_IN_ABOUT) Screen.About else Screen.Settings
     Screen.AboutPrivacy, Screen.AboutTerms, Screen.AboutLicenses -> Screen.About
 }
@@ -52,7 +58,7 @@ fun App(
     val context = LocalContext.current
     val store = remember(context) { SettingsStore(context) }
     var display by remember(store) { mutableStateOf(store.moveDisplay) }
-    val session = rememberSession() ?: return
+    val session = rememberSession(store.mode) ?: return
     var screen by rememberSaveable { mutableStateOf(Screen.Home) }
     val screenStates = rememberSaveableStateHolder()
     var origin by rememberSaveable { mutableStateOf(Screen.Home) }
@@ -97,13 +103,39 @@ fun App(
                         onTipJar = if (supportEnabled && !AppConfig.TIP_JAR_IN_ABOUT) { { screen = Screen.TipJar } } else null,
                         contentPadding = padding,
                         appSettings = {
-                            if (editable) SettingsRow(stringResource(R.string.clock_control), choose)
-                            SettingsRow(stringResource(R.string.cc_counter), { screen = Screen.Counter },
-                                value = stringResource(display.label()))
+                            val entry = session.library.items.first { it.id == session.library.active }
+                            SettingsRow(stringResource(R.string.clock_control), choose, enabled = editable,
+                                value = entry.name.ifBlank { entry.control.stages.first().let { st ->
+                                    if (st.first == st.second) st.first.label() else stringResource(R.string.cc_unequal) } })
+                            DottedDivider()
+                            SettingsRow(stringResource(R.string.cc_game_options), { screen = Screen.GameOptions })
                             appSettings?.invoke()
                         },
                         bottomAction = settingsBottomAction,
                     )
+                }
+                Screen.GameOptions -> SecondaryLayout(stringResource(R.string.cc_game_options), back) { padding ->
+                    Column(Modifier.padding(padding).padding(start = 16.dp)) {
+                        SettingsRow(stringResource(R.string.cc_mode), { screen = Screen.Mode },
+                            value = stringResource(session.state.value.clock.mode.label()), enabled = editable)
+                        if (!editable) TextMMD(stringResource(R.string.cc_locked), style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(bottom = 8.dp))
+                        DottedDivider()
+                        SettingsRow(stringResource(R.string.cc_counter), { screen = Screen.Counter },
+                            value = stringResource(display.label()))
+                        DottedDivider()
+                    }
+                }
+                Screen.Mode -> SecondaryLayout(stringResource(R.string.cc_mode), back) { padding ->
+                    Column(Modifier.padding(padding).selectableGroup()) {
+                        for (choice in Mode.entries) {
+                            RadioSettingRow(stringResource(choice.label()), choice == session.state.value.clock.mode) {
+                                session.setMode(choice)
+                                store.mode = choice
+                                back()
+                            }
+                        }
+                    }
                 }
                 Screen.Counter -> SecondaryLayout(stringResource(R.string.cc_counter), back) { padding ->
                     Column(Modifier.padding(padding).selectableGroup()) {
@@ -147,4 +179,10 @@ private fun MoveDisplay.label() = when (this) {
     MoveDisplay.Off -> R.string.cc_off
     MoveDisplay.Always -> R.string.cc_always
     MoveDisplay.Paused -> R.string.cc_paused
+}
+
+private fun Mode.label() = when (this) {
+    Mode.Fischer -> R.string.cc_mode_fischer
+    Mode.Bronstein -> R.string.cc_mode_bronstein
+    Mode.SimpleDelay -> R.string.cc_mode_delay
 }

@@ -14,7 +14,8 @@ class NavigationTest {
 
     // behavior: navigation.settings
     @Test fun `settings screens return to settings`() {
-        listOf(Screen.Language, Screen.About, Screen.Counter).forEach { assertEquals(Screen.Settings, it.parent()) }
+        listOf(Screen.Language, Screen.About, Screen.GameOptions).forEach { assertEquals(Screen.Settings, it.parent()) }
+        listOf(Screen.Mode, Screen.Counter).forEach { assertEquals(Screen.GameOptions, it.parent()) }
     }
 
     @Test fun `tip jar returns to the screen that contains its row`() {
