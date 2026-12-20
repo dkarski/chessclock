@@ -1,6 +1,5 @@
 package dev.dkarski.chessclock.ui
 
-import android.app.Activity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
@@ -17,6 +16,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.*
 import dev.dkarski.chessclock.Cue
 import dev.dkarski.chessclock.cue
@@ -84,7 +84,7 @@ internal fun isContact(wasDown: Boolean, pressed: Boolean) = !wasDown && pressed
  */
 @Composable
 private fun PlayingWindow(running: Boolean, fullScreen: Boolean) {
-    val window = (LocalContext.current as? Activity)?.window
+    val window = LocalActivity.current?.window
     val view = LocalView.current
     DisposableEffect(running, view) {
         if (running) view.keepScreenOn = true
@@ -171,7 +171,8 @@ internal fun Board(state: MutableState<Match>, settings: () -> Unit, session: Se
         }
         return
     }
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color.White), contentAlignment = Alignment.Center) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color.White).semantics { isTraversalGroup = true },
+        contentAlignment = Alignment.Center) {
         val bar = barHeight(maxWidth)
         Column {
             for (i in 0..1) {
@@ -191,11 +192,13 @@ internal fun Board(state: MutableState<Match>, settings: () -> Unit, session: Se
         if (running) {
             Spacer(Modifier.fillMaxWidth().height(2.dp).background(Color.Black))
             Control(R.drawable.clock_pause, R.string.clock_pause,
-                Modifier.size(bar * .9f).background(Color.White, CircleShape).border(2.dp, Color.Black, CircleShape)) {
+                Modifier.size(bar * .9f).background(Color.White, CircleShape).border(2.dp, Color.Black, CircleShape)
+                    .semantics { traversalIndex = 1f }) {
                 interrupt()
             }
         } else {
-            Row(Modifier.fillMaxWidth().height(bar).background(Color.White).border(2.dp, Color.Black),
+            Row(Modifier.fillMaxWidth().height(bar).background(Color.White).border(2.dp, Color.Black)
+                .semantics { isTraversalGroup = true; traversalIndex = 1f },
                 verticalAlignment = Alignment.CenterVertically) {
                 if (clock.phase == Phase.Paused && undoEnabled) {
                     // Five equal cells keep Resume in the middle; an unavailable undo leaves its cell empty so nothing moves.
@@ -222,8 +225,13 @@ internal fun Board(state: MutableState<Match>, settings: () -> Unit, session: Se
                             update(Match(clock.resume(uptimeMillis())))
                         }
                     } else {
-                        Box(center.action { if (anchor.phase != clock.phase) update(Match(clock)); choose() }, contentAlignment = Alignment.Center) {
-                            val simple = clock.stages.size == 1 && clock.stages.first().first == clock.stages.first().second
+                        val simple = clock.stages.size == 1 && clock.stages.first().first == clock.stages.first().second
+                        val control = stringResource(R.string.clock_control)
+                        val summary = if (simple) "$control ${clock.minutes}+${clock.bonus}" else control
+                        val open = { if (anchor.phase != clock.phase) update(Match(clock)); choose() }
+                        Box(center.action(open).clearAndSetSemantics {
+                            contentDescription = summary; role = Role.Button; onClick { open(); true }
+                        }, contentAlignment = Alignment.Center) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 TextMMD(if (simple) "${clock.minutes}+${clock.bonus}" else stringResource(R.string.clock_control),
                                     fontSize = if (simple) 25.sp else 17.sp, fontWeight = FontWeight.Bold)
@@ -266,6 +274,7 @@ internal fun Face(clock: Clock, now: Long, i: Int, counter: String?, pending: St
     val delayLabel = stringResource(R.string.cc_delay)
     val flagged = active && clock.phase == Phase.End
     val expired = stringResource(R.string.clock_expired)
+    val activeLabel = stringResource(R.string.cc_highlight)
     val latest by rememberUpdatedState(press)
     val face = modifier.rotate(if (i == 0) 180f else 0f)
         .background(if (inverse) Color.Black else Color.White)
@@ -281,9 +290,13 @@ internal fun Face(clock: Clock, now: Long, i: Int, counter: String?, pending: St
                 }
             }
         }.clearAndSetSemantics {
+            // Reading order: top clock, the control bar, bottom clock, whatever the rotation does to the geometry.
+            traversalIndex = if (i == 0) 0f else 2f
             if (preview) { invisibleToUser(); return@clearAndSetSemantics }
             contentDescription = "$label $time" + (counter?.let { ", $counterLabel $it" } ?: "") +
                 (pending?.let { ", $delayLabel $it" } ?: "") + if (flagged) " $expired" else ""
+            // The marked side is also named for a screen reader; the digits stay out of live regions on purpose.
+            if (active && (clock.phase == Phase.Running || clock.phase == Phase.Paused)) stateDescription = activeLabel
             if (clock.phase == Phase.Ready || (active && clock.phase == Phase.Running)) {
                 role = Role.Button
                 onClick { latest(uptimeMillis()); true }

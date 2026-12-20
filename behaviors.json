@@ -65,5 +65,7 @@
   {"id":"settings.game","expect":"The bar and Settings open the same time choice; on pause time control and mode are read-only and other preferences keep the paused game.","requires":["jvm"]},
   {"id":"settings.mode","expect":"The global mode covers both sides, zero seconds mean Standard and the mode is locked once a game starts.","requires":["jvm"]},
   {"id":"settings.persistence","expect":"Preferences and the game mode survive restart, language change and returning from submenus.","requires":["jvm"]},
+  {"id":"app.languages","expect":"Every language of the full Ink Apps offer has all clock and shared texts with the same placeholders as the English source.","requires":["jvm"]},
+  {"id":"app.accessibility","expect":"Both clocks, time choice, keyboard, pause, undo and sound preview expose role, state and a sensible focus order; changing digits is not announced.","requires":["manual"]},
   {"id":"settings.readability","expect":"Settings labels are legible in every theme offered by the app on the target panel.","requires":["manual"]}
 ]

@@ -6,9 +6,11 @@ This lists expected checks. Execution evidence is separate.
 | ID | Expected behavior | Layer | Check |
 |---|---|---|---|
 | app.about | Language, About, contact and Tip Jar sit in the agreed places with the final data; with no e-mail app the address is copied instead of crashing. | jvm | AudioTest.contactIsConfiguredAndOptional |
+| app.accessibility | Both clocks, time choice, keyboard, pause, undo and sound preview expose role, state and a sensible focus order; changing digits is not announced. | manual | human review |
 | app.bootstrap | ChessClock uses dev.dkarski.chessclock with separate debug and test packages. | jvm | ProjectTest.ChessClock has a separate test install |
 | app.catalog | The catalog exposes ChessClock project checks by stable ID. | jvm | ProjectTest.project checks are discoverable by ID |
 | app.icon | The adaptive icon uses the framed ChessClock face and a separate matching frameless monochrome layer. | jvm | ProjectTest.launcher and monochrome share the clock face |
+| app.languages | Every language of the full Ink Apps offer has all clock and shared texts with the same placeholders as the English source. | jvm | LanguagesTest.everyOfferedLanguageHasEveryClockAndSharedText |
 | app.privacy | The whole game and its saving work offline; external links follow a user action and the permissions and privacy text match the real data and dependencies. | jvm | AudioTest.manifestDeclaresNoPermissionsAndNoBackup |
 | audio.feedback | Sound and vibration are on at first and independent; the speaker changes only sound; accepted switches, warnings and the end give cues and a rejected touch does not. | jvm | AudioTest.acceptedEventsProduceCues |
 | audio.feedback | Sound and vibration are on at first and independent; the speaker changes only sound; accepted switches, warnings and the end give cues and a rejected touch does not. | jvm | AudioTest.fourCombinationsStayIndependent |
