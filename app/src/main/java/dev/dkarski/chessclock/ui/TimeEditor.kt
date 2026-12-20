@@ -6,7 +6,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.*
@@ -21,28 +20,24 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Icon
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
-import com.mudita.mmd.components.tabs.PrimaryTabRowMMD
-import com.mudita.mmd.components.tabs.TabRowDefaultsMMD
-import com.mudita.mmd.components.tabs.TabMMD
+import com.mudita.mmd.components.switcher.SwitchMMD
 import dev.dkarski.ink.ui.DottedDivider
 
 @Composable
 internal fun TimeEditor(back: () -> Unit, error: Boolean, save: (Control) -> Unit) {
     var showPresets by rememberSaveable { mutableStateOf(false) }
     var program by rememberSaveable { mutableStateOf(Program()) }
-    var index by rememberSaveable { mutableIntStateOf(0) }
-    var summary by rememberSaveable { mutableStateOf(false) }
+    var selectedStage by rememberSaveable { mutableIntStateOf(0) }
     var stageDraft by rememberSaveable { mutableStateOf<Program?>(null) }
     var transitionDraft by rememberSaveable { mutableStateOf<Program?>(null) }
     var editing by rememberSaveable { mutableStateOf<NumberField?>(null) }
-    val comparing = LocalContext.current.packageName.endsWith(".test")
     val detail = stageDraft != null
     val inTransition = transitionDraft != null
     val draft = transitionDraft ?: stageDraft ?: program
+    val index = if (detail) selectedStage else 0
     val current = draft.rows[index]
     val multiple = draft.rows.size > 1
     val stageTitle = stringResource(R.string.cc_stage) + " " + (index + 1)
@@ -83,23 +78,8 @@ internal fun TimeEditor(back: () -> Unit, error: Boolean, save: (Control) -> Uni
         detail -> stageTitle
         else -> stringResource(R.string.cc_add)
     }
-    val overview = summary && !detail
-    SecondaryLayout(title, up, actions = {
-        if (comparing && !showPresets && !detail) {
-            for (variant in listOf(false, true)) {
-                val active = variant == summary
-                val label = stringResource(if (variant) R.string.cc_variant_b else R.string.cc_variant_a)
-                Box(Modifier.size(48.dp).semantics {
-                    contentDescription = label
-                    selected = active
-                }.actionRow { summary = variant }, contentAlignment = Alignment.Center) {
-                    TextMMD(if (variant) "B" else "A", fontSize = 19.sp,
-                        fontWeight = if (active) FontWeight.Black else FontWeight.Normal,
-                        textDecoration = if (active) TextDecoration.Underline else TextDecoration.None)
-                }
-            }
-        }
-    }) { padding ->
+    val overview = multiple && !detail
+    SecondaryLayout(title, up) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 12.dp).padding(bottom = 10.dp)) {
             if (error) TextMMD(stringResource(R.string.cc_error))
             if (showPresets) {
@@ -108,18 +88,17 @@ internal fun TimeEditor(back: () -> Unit, error: Boolean, save: (Control) -> Uni
                 }
                 return@Column
             }
-            if (!summary && multiple) StageTabs(program.rows.size, index) { index = it }
-            val compact = multiple && draft.split && !summary
+            if (!detail) SplitRow(program.split) { program = program.toggle() }
             val listScroll = if (overview) scroll else rememberScrollState()
-            LaunchedEffect(overview, index, program.rows.size) {
-                if (!overview) listScroll.scrollTo(0)
-                else if (index == program.rows.lastIndex && index > 1) listScroll.scrollTo(listScroll.maxValue)
+            LaunchedEffect(overview, program.rows.size) {
+                if (overview && selectedStage == program.rows.lastIndex && selectedStage > 1)
+                    listScroll.scrollTo(listScroll.maxValue)
             }
-            Column(Modifier.weight(1f).verticalScroll(listScroll).padding(top = if (compact) 1.dp else 10.dp)) {
+            Column(Modifier.weight(1f).verticalScroll(listScroll).padding(top = 8.dp)) {
                 if (overview) {
                     program.rows.forEachIndexed { i, row ->
                         StageSummary(i, row, program.method) {
-                            index = i
+                            selectedStage = i
                             stageDraft = program
                         }
                     }
@@ -130,13 +109,9 @@ internal fun TimeEditor(back: () -> Unit, error: Boolean, save: (Control) -> Uni
                         AllocationRows(bottom, stringResource(R.string.cc_bottom), true) { editing = it }
                     }
                 }
-                if (!detail) {
-                    Spacer(Modifier.height(if (compact) 1.dp else 8.dp))
-                    SplitRow(program.split) { program = program.toggle() }
-                }
-                if (!overview && multiple) {
-                    Spacer(Modifier.height(if (compact) 1.dp else 8.dp))
-                    if (!compact) DottedDivider()
+                if (detail) {
+                    Spacer(Modifier.height(8.dp))
+                    DottedDivider()
                     if (current.moves != null) {
                         ValueRow(stringResource(R.string.cc_transition), transitionText(current, draft.method)) {
                             transitionDraft = draft
@@ -146,15 +121,18 @@ internal fun TimeEditor(back: () -> Unit, error: Boolean, save: (Control) -> Uni
                             style = MaterialTheme.typography.bodyLarge)
                     }
                 }
-                if (!detail) {
-                    Spacer(Modifier.height(if (compact) 1.dp else 12.dp))
-                    StageActions(program.rows.size, add = {
-                        program = program.add()
-                        index = if (summary) program.rows.lastIndex else program.rows.lastIndex - 1
-                    }, remove = {
-                        program = program.remove()
-                        index = program.rows.lastIndex
-                    })
+                if (!detail && program.rows.size < 5) {
+                    Spacer(Modifier.height(12.dp))
+                    TextAction(stringResource(R.string.cc_add_stage), Modifier.fillMaxWidth(), "+") {
+                        selectedStage = program.rows.size
+                        stageDraft = program.add()
+                    }
+                }
+            }
+            if (detail && index == program.rows.lastIndex) {
+                TextAction(stringResource(R.string.cc_remove_stage), Modifier.fillMaxWidth(), "−") {
+                    program = program.remove()
+                    stageDraft = null
                 }
             }
             if (!detail && !multiple && !program.split) {
@@ -189,35 +167,6 @@ private fun TextAction(
         TextMMD(label, style = MaterialTheme.typography.labelLarge,
             fontWeight = if (underline) FontWeight.Normal else FontWeight.Bold,
             textDecoration = if (underline) TextDecoration.Underline else TextDecoration.None)
-    }
-}
-
-@Composable
-private fun StageActions(count: Int, add: () -> Unit, remove: () -> Unit) {
-    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        val cell = Modifier.weight(1f).fillMaxHeight()
-        if (count < 5) TextAction(stringResource(R.string.cc_add_stage), cell, "+", click = add)
-        if (count > 1) TextAction(stringResource(R.string.cc_remove_stage), cell, "−", click = remove)
-    }
-}
-
-@Composable
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
-private fun StageTabs(count: Int, index: Int, select: (Int) -> Unit) {
-    val config = LocalConfiguration.current
-    val showNames = (config.screenWidthDp - 24) / count >= 108 * config.fontScale
-    PrimaryTabRowMMD(index, divider = { DottedDivider() }, indicator = {
-        TabRowDefaultsMMD.PrimaryIndicator(
-            modifier = Modifier.tabIndicatorOffset(index, matchContentSize = false), width = Dp.Unspecified)
-    }) {
-        repeat(count) { i ->
-            val title = stringResource(R.string.cc_stage) + " " + (i + 1)
-            TabMMD(index == i, { select(i) }, text = {
-                TextMMD(if (showNames) title else (i + 1).toString(),
-                    modifier = Modifier.clearAndSetSemantics { contentDescription = title },
-                    fontWeight = if (index == i) FontWeight.Black else FontWeight.Normal, maxLines = 1)
-            })
-        }
     }
 }
 
@@ -263,10 +212,7 @@ private fun SplitRow(split: Boolean, toggle: () -> Unit) {
             onValueChange = { toggle() }),
         verticalAlignment = Alignment.CenterVertically) {
         TextMMD(stringResource(R.string.cc_split), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        TextMMD(stringResource(if (split) R.string.cc_yes else R.string.cc_no),
-            modifier = Modifier.padding(start = 8.dp, end = 24.dp),
-            style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold,
-            textDecoration = TextDecoration.Underline)
+        SwitchMMD(checked = split, onCheckedChange = null)
     }
 }
 
@@ -287,8 +233,15 @@ private fun StageSummary(index: Int, row: PeriodDraft, method: Transition, edit:
     Row(Modifier.fillMaxWidth().actionRow(edit).padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            TextMMD(stringResource(R.string.cc_stage) + " " + (index + 1),
-                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                TextMMD(stringResource(R.string.cc_stage) + " " + (index + 1),
+                    style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
+                val threshold = if (method == Transition.Time && row.moves != null)
+                    " · " + stringResource(R.string.cc_moves) + " ${row.moves}" else ""
+                TextMMD(transitionText(row, method) + threshold,
+                    modifier = Modifier.weight(1f).padding(start = 8.dp),
+                    textAlign = TextAlign.End, style = MaterialTheme.typography.bodyMedium)
+            }
             if (row.bottom == null) {
                 TextMMD(format(row.time), style = MaterialTheme.typography.bodyLarge)
             } else {
@@ -300,9 +253,6 @@ private fun StageSummary(index: Int, row: PeriodDraft, method: Transition, edit:
                     }
                 }
             }
-            val threshold = if (method == Transition.Time && row.moves != null)
-                " · " + stringResource(R.string.cc_moves) + " ${row.moves}" else ""
-            TextMMD(transitionText(row, method) + threshold, style = MaterialTheme.typography.bodyMedium)
         }
         Chevron()
     }

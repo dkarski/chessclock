@@ -65,7 +65,7 @@
     <string name="cc_set">Ustaw</string>
     <string name="cc_stage">Etap</string>
     <string name="cc_add_stage">Dodaj etap</string>
-    <string name="cc_remove_stage">Usuń ostatni</string>
+    <string name="cc_remove_stage">Usuń etap</string>
     <string name="cc_split">Różne czasy dla graczy</string>
     <string name="cc_minutes">Minuty</string>
     <string name="cc_seconds">Sekundy</string>
@@ -76,14 +76,10 @@
     <string name="cc_base">Czas</string>
     <string name="cc_extra">Dodatek / opóźnienie</string>
     <string name="cc_transition">Przejście</string>
-    <string name="cc_yes">Tak</string>
-    <string name="cc_no">Nie</string>
     <string name="cc_after_one">Po %1$d ruchu</string>
     <string name="cc_after_n">Po %1$d ruchach</string>
     <string name="cc_end">Do końca partii</string>
     <string name="cc_save_stage">Zapisz etap</string>
     <string name="cc_all_stages">Metoda dla wszystkich etapów</string>
     <string name="cc_manual">Gracze sprawdzają liczbę ruchów. Oba zegary przechodzą dalej, gdy jednemu z graczy skończy się czas.</string>
-    <string name="cc_variant_a">A · Lista ustawień</string>
-    <string name="cc_variant_b">B · Podsumowanie</string>
 </resources>
