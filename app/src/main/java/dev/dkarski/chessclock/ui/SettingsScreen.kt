@@ -82,8 +82,6 @@ fun SettingsScreen(
             }
             appSettings?.let { content ->
                 content()
-                Spacer(Modifier.height(32.dp))
-                SettingsSection(stringResource(R.string.settings_section_app)) // a heading only when there is another group
                 DottedDivider()
             }
             // The one switch first, then rows that open screens, so the list reads as one block of chevrons.

@@ -218,7 +218,8 @@ internal fun Board(state: MutableState<Match>, settings: () -> Unit, session: Se
                         Control(R.drawable.clock_reset, R.string.clock_new, slot) {
                             update(match.resetConfirmed())
                         }
-                    } else Spacer(slot)
+                    } else Control(if (sound) R.drawable.clock_volume else R.drawable.clock_mute,
+                        if (sound) R.string.cc_sound_on else R.string.cc_sound_off, slot, onSound)
                     val center = Modifier.weight(1f).fillMaxHeight()
                     if (clock.phase == Phase.Paused) {
                         Control(R.drawable.clock_play, R.string.clock_resume, center) {

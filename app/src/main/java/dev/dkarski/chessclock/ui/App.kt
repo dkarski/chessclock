@@ -121,11 +121,6 @@ fun App(
                         onSoundChange = { sound = it; store.sound = it },
                         onTones = { toneDraft = ToneDraft(moveTone, endTone); screen = Screen.Tones },
                         appSettings = {
-                            val entry = session.library.items.first { it.id == session.library.active }
-                            SettingsRow(stringResource(R.string.clock_control), choose, enabled = editable,
-                                value = entry.name.ifBlank { entry.control.stages.first().let { st ->
-                                    if (st.first == st.second) st.first.label() else stringResource(R.string.cc_unequal) } })
-                            DottedDivider()
                             SettingsRow(stringResource(R.string.cc_game_options), { screen = Screen.GameOptions })
                             appSettings?.invoke()
                         },
