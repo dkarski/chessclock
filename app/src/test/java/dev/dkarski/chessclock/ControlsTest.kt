@@ -176,4 +176,18 @@ class ControlsTest {
             assertTrue(runCatching { row.edit(field, field.range.last + 1) }.isFailure)
         }
     }
+
+    // behavior: controls.stages
+    @Test fun removingPeriodsKeepsOutgoingThresholdsAndClearsTheNewLast() {
+        val program = Program(listOf(PeriodDraft(Draft(10), 30), PeriodDraft(Draft(20), 15),
+            PeriodDraft(Draft(5), 10), PeriodDraft(Draft(1))), Transition.Time).toggle()
+        val two = program.without(setOf(1, 3))
+        assertEquals(listOf(10, 5), two.rows.map { it.time.minutes })
+        assertEquals(listOf(30, null), two.rows.map { it.moves })
+        assertEquals(Transition.Time, two.control().transition)
+        val one = program.without(setOf(0, 2, 3))
+        assertEquals(Program(listOf(PeriodDraft(Draft(20)).split())), one)
+        assertEquals(Program(), program.without(program.rows.indices.toSet()))
+        assertEquals(program, program.without(emptySet()))
+    }
 }

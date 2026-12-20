@@ -76,14 +76,17 @@
     <string name="cc_times">Times</string>
     <string name="cc_removing">Remove times</string>
     <string name="cc_base">Time</string>
-    <string name="cc_extra">Bonus / delay</string>
     <string name="cc_transition">Transition</string>
     <string name="cc_after_one">After %1$d move</string>
     <string name="cc_after_n">After %1$d moves</string>
     <string name="cc_end">Until game end</string>
     <string name="cc_save_stage">Save stage</string>
     <string name="cc_all_stages">Method for all stages</string>
-    <string name="cc_manual">Players check the move count. Both clocks advance when one runs out of time.</string>
+    <string name="cc_manual">Both clocks advance when either player runs out of time. Players check the move target manually. It does not trigger a stage change.</string>
     <string name="cc_to_stage">Transition to stage %1$d</string>
     <string name="cc_continue">Next</string>
+    <string name="cc_increment">Increment</string>
+    <string name="cc_delay">Delay</string>
+    <string name="cc_select">Select</string>
+    <string name="cc_manual_moves">Manual move target</string>
 </resources>

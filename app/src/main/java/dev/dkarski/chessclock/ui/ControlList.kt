@@ -48,7 +48,7 @@ internal fun ControlList(session: Session, back: () -> Unit, home: () -> Unit) {
         }
     }
     if (editing) {
-        TimeEditor({ editing = false }, error) { value ->
+        TimeEditor({ editing = false }, error, session.state.value.clock.mode) { value ->
             applyControl(value, false)
         }
         return

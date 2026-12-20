@@ -43,6 +43,7 @@ This lists expected checks. Execution evidence is separate.
 | controls.range | Keep out-of-range digits visible and disable saving that value. | jvm | ControlsTest.limits |
 | controls.remove | Only inactive entries can be removed. | jvm | ControlsTest.removeOnlyInactive |
 | controls.stages | Only non-final stages have a move limit. | jvm | ControlsTest.finalStage |
+| controls.stages | Only non-final stages have a move limit. | jvm | ControlsTest.removingPeriodsKeepsOutgoingThresholdsAndClearsTheNewLast |
 | controls.summary | Show the method and all stages with side assignments. | jvm | ControlsTest.fullSummary |
 | controls.symmetric | Restore original times while preserving structural edits. | jvm | ControlsTest.restoreOriginal |
 | controls.transition | Retain the transition method and locate invalid fields. | jvm | ControlsTest.stagesPersist |

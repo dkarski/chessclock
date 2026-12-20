@@ -76,10 +76,13 @@ internal data class Program(
         return copy(rows = rows.dropLast(1) + rows.last().copy(moves = 40) + (if (split) PeriodDraft().split() else PeriodDraft()))
     }
 
-    fun remove(): Program {
-        if (rows.size == 1) return this
-        return copy(rows = rows.dropLast(2) + rows[rows.lastIndex - 1].copy(moves = null),
-            method = if (rows.size == 2) Transition.Moves else method)
+    fun remove() = without(setOf(rows.lastIndex))
+
+    fun without(indices: Set<Int>): Program {
+        val kept = rows.filterIndexed { i, _ -> i !in indices }
+        if (kept.isEmpty()) return Program()
+        return copy(rows = kept.dropLast(1) + kept.last().copy(moves = null),
+            method = if (kept.size == 1) Transition.Moves else method)
     }
 
     fun control() = Control(rows.map { it.stage() }, method)
