@@ -17,6 +17,8 @@
   {"id":"controls.keep","expect":"Keep the selection and deletions across restart.","requires":["jvm"]},
   {"id":"session.restore","expect":"Restart restores a paused match including history and warning state without offline time.","requires":["jvm"]},
   {"id":"session.crash","expect":"Only a complete committed checkpoint can be restored after interruption.","requires":["jvm"]},
+  {"id":"session.journey","expect":"After a stage change and restart a move can be undone, the warning state is recovered and the repeated move gets no double bonus.","requires":["jvm"]},
+  {"id":"session.upgrade","expect":"Own entries, removals, selection, language, preferences, pause and history survive an update between compatible builds; v1 migration restores protected factory entries.","requires":["jvm","system"]},
   {"id":"session.clear","expect":"Reset, replacement and undo cannot resurrect discarded moves.","requires":["jvm"]},
   {"id":"clock.undo","expect":"Paused undo restores both players and warning eligibility before the last move.","requires":["jvm"]},
   {"id":"clock.history","expect":"History stops at move one and discards replaced moves and reset games.","requires":["jvm"]},

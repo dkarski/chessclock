@@ -5,6 +5,8 @@
 
     python3 scripts/uitest.py search       # Cancel, clear and finish a language search
 
+    UPGRADE_BASE=<commit> python3 scripts/uitest.py upgrade   # update over an earlier build keeps data
+
 As a library for your own checks:
 
     import sys; sys.path.insert(0, "scripts"); from uitest import *
@@ -13,6 +15,7 @@ As a library for your own checks:
 Elements are found by text or content description; "Open source*" = starts with. Screenshots go to screenshots/uitest/.
 Add a reset of your app's own data (database, files) next to reset(). Remove the app at the end: adb uninstall <APP>
 """
+import os
 import re
 import subprocess
 import sys
@@ -204,8 +207,17 @@ def search():
     sys.exit(0 if all(RESULTS) else 1)
 
 
+# behavior: session.upgrade
+def upgrade():
+    """Update of a compatible earlier build over the .test app (UPGRADE_BASE = commit or tag). Reinstalls .test."""
+    base = os.environ.get("UPGRADE_BASE")
+    if not base:
+        sys.exit("Set UPGRADE_BASE to a reachable commit or tag of the earlier build")
+    sys.exit(subprocess.run([sys.executable, str(ROOT / "scripts/upgrade_test.py"), base]).returncode)
+
+
 if __name__ == "__main__":
-    flows = {"smoke": smoke, "search": search}
+    flows = {"smoke": smoke, "search": search, "upgrade": upgrade}
     if len(sys.argv) != 2 or sys.argv[1] not in flows:
         sys.exit(__doc__)
     flows[sys.argv[1]]()

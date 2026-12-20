@@ -7,7 +7,7 @@ Builds the base version in a temporary git worktree, installs it as .test, write
 current tree over it (adb install -r) and checks that the app starts and the settings are still there. Prints PASS or
 FAIL. Extend SETTINGS and add your app's own data (database, files) where marked, with a check after the update.
 """
-import shutil, subprocess, sys, tempfile, time
+import shutil, struct, subprocess, sys, tempfile, time, zlib
 import xml.etree.ElementTree as ET
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
@@ -20,7 +20,30 @@ BASE = sys.argv[1]
 APK_DIR = "app/build/outputs/apk/debug"  # chessclock-<version>-debug.apk; older commits build app-debug.apk
 # data/SettingsStore.kt keys with values that differ from the defaults.
 SETTINGS = ("<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n"
-            '    <string name="language">pl</string>\n    <boolean name="vibration" value="false" />\n</map>\n')
+            '    <string name="language">pl</string>\n    <boolean name="vibration" value="false" />\n'
+            '    <boolean name="sound" value="false" />\n    <string name="highlight">Frame</string>\n'
+            '    <string name="mode">Bronstein</string>\n    <string name="warning">Thirty</string>\n</map>\n')
+
+
+def utf(text):
+    raw = text.encode()
+    return struct.pack(">H", len(raw)) + raw
+
+
+def library_bytes():
+    """controls.bin v2: one own entry (selected) with a name, in the format of data/LibraryStore.kt."""
+    body = struct.pack(">i", 2) + utf("own-1") + struct.pack(">i", 1) + utf("own-1") + utf("Łódź 7+3") + utf("Moves")
+    return body + bytes([1, 7, 3, 7, 3, 0])
+
+
+def match_bytes():
+    """match.bin: a paused 5+3 game with one retained turn, in the format of SessionStore.kt (checksum last)."""
+    turn = lambda times, moves: struct.pack(">iq", 0, 3000) + b"".join(
+        struct.pack(">qiib", t, 0, m, 0) for t, m in zip(times, moves))
+    body = struct.pack(">i", 1) + utf("Bronstein") + utf("Moves") + utf("Thirty") + utf("Paused")
+    body += struct.pack(">i", 1) + struct.pack(">iiiii", 5, 0, 5, 0, 0)
+    body += struct.pack(">i", 1) + turn([300000, 300000], [0, 0]) + turn([271000, 296000], [3, 2])
+    return body + struct.pack(">q", zlib.crc32(body))
 
 
 def run(*cmd, cwd=ROOT):
@@ -78,7 +101,10 @@ if "Success" not in adb("install", str(base_apk)): fail("the base version did no
 wake(); start(); kill()  # creates the data folders of the base version
 prefs_file = work / "settings.xml"; prefs_file.write_text(SETTINGS)
 _put(prefs_file, "shared_prefs/settings.xml")
-# Your app's data: write it here into the base version (pull, change, _put), then compare it after the update.
+# The app's own files live in no_backup/ and are compared byte for byte after the update.
+OWN = {"no_backup/controls.bin": library_bytes(), "no_backup/match.bin": match_bytes()}
+for name, data in OWN.items():
+    (work / "own.bin").write_bytes(data); _put(work / "own.bin", name)
 start(); kill()
 
 if "Success" not in adb("install", "-r", str(new_apk)): fail("the update did not install over the base version")
@@ -88,5 +114,7 @@ kill()
 # SharedPreferences may reorder XML and add keys on launch.
 expected, actual = preference_values(SETTINGS), preference_values(pull("shared_prefs/settings.xml").read_text())
 if any(actual.get(key) != value for key, value in expected.items()): fail(f"stored settings changed in the update: {actual}")
+for name, data in OWN.items():
+    if pull(name).read_bytes() != data: fail(f"{name} changed in the update")
 adb("uninstall", APP)
-print(f"PASS: {BASE} -> current tree; settings kept")
+print(f"PASS: {BASE} -> current tree; settings, library and paused game kept")

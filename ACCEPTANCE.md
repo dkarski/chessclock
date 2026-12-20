@@ -83,9 +83,12 @@ This lists expected checks. Execution evidence is separate.
 | session.clear | Reset, replacement and undo cannot resurrect discarded moves. | jvm | SessionTest.replaceAndClear |
 | session.crash | Only a complete committed checkpoint can be restored after interruption. | jvm | SessionTest.checkpointCost |
 | session.crash | Only a complete committed checkpoint can be restored after interruption. | jvm | SessionTest.interruptedAndCorrupted |
+| session.journey | After a stage change and restart a move can be undone, the warning state is recovered and the repeated move gets no double bonus. | jvm | JourneyTest.undoAfterStageAndRestartRepeatsTheMoveWithoutDoubleBonus |
 | session.restore | Restart restores a paused match including history and warning state without offline time. | jvm | IntegrationTest.historySurvivesRestartAndStillUndoesAcrossStages |
 | session.restore | Restart restores a paused match including history and warning state without offline time. | jvm | SessionTest.restartedBeforePreviousUptime |
 | session.restore | Restart restores a paused match including history and warning state without offline time. | jvm | SessionTest.timedSessionKeepsActualCountsWithoutTargets |
+| session.upgrade | Own entries, removals, selection, language, preferences, pause and history survive an update between compatible builds; v1 migration restores protected factory entries. | jvm | JourneyTest.removedEntriesStayRemovedAndV1FactoryEntriesComeBackProtected |
+| session.upgrade | Own entries, removals, selection, language, preferences, pause and history survive an update between compatible builds; v1 migration restores protected factory entries. | system | upgrade |
 | settings.game | The bar and Settings open the same time choice; on pause time control and mode are read-only and other preferences keep the paused game. | jvm | GameOptionsTest.pausedGameSurvivesPreferenceChanges |
 | settings.mode | The global mode covers both sides, zero seconds mean Standard and the mode is locked once a game starts. | jvm | GameOptionsTest.modeAppliesToBothSidesAndKeepsDigits |
 | settings.mode | The global mode covers both sides, zero seconds mean Standard and the mode is locked once a game starts. | jvm | GameOptionsTest.modeChangesOnlyBeforeStartOrAfterEnd |
