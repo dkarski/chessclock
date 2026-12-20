@@ -32,7 +32,6 @@ import dev.dkarski.chessclock.R
 import dev.dkarski.chessclock.data.EndTone
 import dev.dkarski.chessclock.data.MoveTone
 import com.mudita.mmd.components.buttons.ButtonMMD
-import dev.dkarski.ink.ui.DottedDivider
 
 /** The unsaved pair chosen on the listening screen. Back drops it; Done saves it. */
 internal data class ToneDraft(val move: MoveTone, val end: EndTone)
@@ -40,14 +39,12 @@ internal data class ToneDraft(val move: MoveTone, val end: EndTone)
 private val TileHeight = 56.dp
 
 /**
- * Listening screen (layout of prototype APK 04a): the sound switch, then the samples as tiles in two columns on one
- * page. A tap selects a tile and, with sound on, plays it; tapping the chosen one plays it again. Done stays pinned.
+ * Listening screen (layout of prototype APK 04a, without the sound switch): the samples as tiles in two columns on one
+ * page. A tap selects a tile and always plays it, whatever the app Sound setting says, because the player came here to listen. It follows the system media volume; tapping the chosen one plays it again. Done stays pinned.
  */
 @Composable
 internal fun SoundsScreen(
     draft: ToneDraft,
-    sound: Boolean,
-    onSound: (Boolean) -> Unit,
     onMove: (MoveTone) -> Unit,
     onEnd: (EndTone) -> Unit,
     onDone: () -> Unit,
@@ -58,8 +55,6 @@ internal fun SoundsScreen(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            SettingsSwitchRow(stringResource(R.string.cc_sound), sound, onSound)
-            DottedDivider()
             TextMMD(stringResource(R.string.tone_move), fontWeight = FontWeight.Bold, fontSize = 19.sp)
             Tiles(MoveTone.entries, draft.move, { stringResource(it.label) }, onMove)
             TextMMD(stringResource(R.string.tone_end), fontWeight = FontWeight.Bold, fontSize = 19.sp)

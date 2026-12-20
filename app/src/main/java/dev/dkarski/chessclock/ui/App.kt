@@ -136,9 +136,9 @@ fun App(
                     val draft = toneDraft ?: ToneDraft(moveTone, endTone)
                     BackHandler { toneDraft = null; back() }
                     SecondaryLayout(stringResource(R.string.cc_tones), { toneDraft = null; back() }) { padding ->
-                        SoundsScreen(draft, sound, { sound = it; store.sound = it },
-                            onMove = { toneDraft = draft.copy(move = it); if (sound) bank.play(it.raw) },
-                            onEnd = { toneDraft = draft.copy(end = it); if (sound) bank.play(it.raw) },
+                        SoundsScreen(draft,
+                            onMove = { toneDraft = draft.copy(move = it); bank.play(it.raw) },
+                            onEnd = { toneDraft = draft.copy(end = it); bank.play(it.raw) },
                             onDone = {
                                 moveTone = draft.move; endTone = draft.end
                                 store.moveTone = draft.move; store.endTone = draft.end
