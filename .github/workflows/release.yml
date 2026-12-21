@@ -77,7 +77,6 @@ jobs:
         id: check
         env:
           EXPECTED_SHA: ${{ inputs.commit || needs.release-please.outputs.sha }}
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Invalid tag '$TAG'"; exit 1; }
@@ -89,8 +88,7 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == push ]]; then
             [[ "$RELEASE_COMMIT" == "$GITHUB_SHA" ]] || exit 1
           fi
-          gh release view "$TAG" --json isDraft,assets --repo "$GITHUB_REPOSITORY" |
-            jq -e '.isDraft and (.assets | length == 0)' >/dev/null
+          # Drafts are invisible to this read-only job; the sign job checks that the draft exists and is empty.
           echo "commit=$RELEASE_COMMIT" >> "$GITHUB_OUTPUT"
           # Build the validated SHA even if the tag is subsequently moved.
           git checkout --detach "$RELEASE_COMMIT"
