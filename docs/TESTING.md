@@ -1,7 +1,7 @@
 # Testing a change
 
 Run from the checkout root with Python 3.9+. Before Gradle runs, use JDK 17+
-and the [Ink UI repository setup](../README.md#ink-shared). With dependencies
+and the [Ink UI repository setup](../CONTRIBUTING.md#ink-shared). With dependencies
 cached, append `--offline` to run or ci. A fresh runner needs the pinned Ink UI
 module including Gradle metadata. A missing dependency blocks the build.
 
