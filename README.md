@@ -1,8 +1,43 @@
 # ChessClock
 
-A native Android app for **Mudita Kompakt**: Kotlin, Jetpack Compose and Mudita Mindful Design (MMD).
-Fully offline by default (no `INTERNET` permission).
+A chess clock for two players on one board, with standard time, increment and delay controls.
+Made for the [Mudita Kompakt](https://mudita.com/products/phones/mudita-kompakt/) and its E Ink screen.
 
+<p>
+  <img src="store/screenshots/01-clock.png" width="190" alt="Both clocks at 5:00 before a game">
+  <img src="store/screenshots/02-paused.png" width="190" alt="A paused game with move counters and the pause bar">
+  <img src="store/screenshots/03-times.png" width="190" alt="The time control list with own times and presets">
+  <img src="store/screenshots/05-tones.png" width="190" alt="The choice of move and time-out tones">
+</p>
+
+## Features
+
+- Each player sees their own time, and the running side is clearly marked.
+- Standard, Fischer, Bronstein and Simple Delay, with multi-stage and unequal time controls.
+- Your own list of times, a move counter and undo, a low-time warning, sounds and vibration.
+- A paused game survives a restart.
+- 63 languages. Fully offline. No account, ads, tracking or permissions.
+
+## Install
+
+There is no release yet.
+
+## Support and contact
+
+ChessClock is free. If you enjoy it, you can leave a tip:
+
+[![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/danielkarski)
+
+For bugs and ideas, open an [issue](https://github.com/dkarski/chessclock/issues) or email
+daniel.karski5q@gmail.com.
+
+## Privacy and license
+
+ChessClock collects no data. See the [Privacy Policy](docs/PRIVACY_POLICY.md) and [Terms of Use](docs/TERMS_OF_USE.md).
+
+Copyright 2026 Daniel Karski. Licensed under the [Apache License 2.0](LICENSE).
+
+To build the app or contribute, see the sections below and [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Requirements (macOS)
 - Android Studio (its bundled JBR is used as the JDK) and the Android SDK in `~/Library/Android/sdk`
@@ -19,23 +54,10 @@ accessibility consistent. Import `dev.dkarski.ink.ui.DottedDivider` and
 from the screen. A custom modifier replaces the default full width. Keep outlined and
 header actions, theme, resources, state and navigation in the app.
 
-Until the pinned release is publicly available, obtain a file Maven repository with the
-AAR, POM and Gradle module metadata. Set REPO to its absolute root outside the checkout.
-With the Android dependencies cached, run:
-
-```bash
-source scripts/env.sh
-export ORG_GRADLE_PROJECT_inkUiRepo="$REPO"
-./gradlew --offline :app:assembleDebug
-```
-
-This environment variable also covers scripts that run Gradle. For one invocation use
-`-PinkUiRepo="$REPO"`. For source development only, use
-`./gradlew --offline --include-build "$UI" :app:assembleDebug` with UI pointing to the Ink Shared
-ui directory. This overrides the pin. Verify releases without that flag. Change inkUi in
-`gradle/libs.versions.toml` together with affected calls and regenerated [notices](docs/licenses/README.md).
-Revert those changes together to roll back. Public clones and CI need the pinned artifact
-available without credentials before distribution.
+Gradle downloads the pinned version from the public [Ink Shared](https://github.com/dkarski/ink-shared)
+repository; no extra setup is needed. To test a local build of the library, pass `-PinkUiRepo=<directory>`, or for
+source development `--include-build <ink-shared>/ui` (this overrides the pin; verify releases without it). Change
+inkUi in `gradle/libs.versions.toml` together with affected calls and regenerated [notices](docs/licenses/README.md).
 
 Ink Tools runs directly from this checkout with Python 3.9+. Edit screenshot recipes in
 `scripts/store_shots_config.py` and app operations in `scripts/uitest.py`.
