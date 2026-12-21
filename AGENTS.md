@@ -4,7 +4,7 @@ These rules come from kompakt-app-template and are the same in every app made fr
 README.md, CONTRIBUTING.md and docs/. Codex reads this file directly, Claude Code through CLAUDE.md. If
 AGENTS.local.md exists (local notes outside Git), read it as well.
 
-Before adding UI, [choose a screen](README.md#choose-a-screen). Reuse the shell and debug previews.
+Before adding UI, [choose a screen](docs/ARCHITECTURE.md#choose-a-screen). Reuse the shell and debug previews.
 Use product-specific layouts where the task needs them. Document significant departures in the
 project decisions. Keep the MMD divider workaround inside `AppHeader`.
 
@@ -13,7 +13,7 @@ E Ink 4.3" 800×480, no Google services). Real-device behaviour beats emulator b
 
 ## Stack (do not change without a recorded reason in the project's decisions)
 - Kotlin + Jetpack Compose, one `ComponentActivity`, UI wrapped in `ThemeMMD`.
-- Follow [Ink Shared](README.md#ink-shared) for Gradle setup, component ownership and upgrades.
+- Follow [Ink Shared](CONTRIBUTING.md#ink-shared) for Gradle setup, component ownership and upgrades.
   Prefer Ink UI for dotted separators and primary actions. Never hand-edit installed Ink Tools files.
 - Design System: **MMD v1** (`com.mudita:MMD`, https://github.com/mudita/MMD). For other controls use `*MMD` components first
   (`TextMMD`, `ButtonMMD`, `OutlinedButtonMMD`, `SwitchMMD`, `CheckboxMMD`, `TopAppBarMMD`, `LazyColumnMMD`,
