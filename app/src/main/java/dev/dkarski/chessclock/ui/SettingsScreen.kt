@@ -53,6 +53,9 @@ fun SettingsScreen(
     onAbout: () -> Unit,
     onTipJar: (() -> Unit)?,
     contentPadding: PaddingValues = PaddingValues(),
+    sound: Boolean? = null,
+    onSoundChange: (Boolean) -> Unit = {},
+    onTones: (() -> Unit)? = null,
     appSettings: (@Composable () -> Unit)? = null,
     bottomAction: (@Composable () -> Unit)? = null,
 ) {
@@ -66,15 +69,26 @@ fun SettingsScreen(
                 .pointerInput(Unit) { detectTapGestures { focusManager.clearFocus() } }
                 .padding(start = 16.dp),
         ) {
+            // Sound and vibration are neighbouring switches; the tone list follows them.
+            if (sound != null) {
+                SettingsSwitchRow(stringResource(R.string.cc_sound), checked = sound, onCheckedChange = onSoundChange)
+                DottedDivider()
+                SettingsSwitchRow(stringResource(R.string.settings_vibration), checked = vibration, onCheckedChange = onVibrationChange)
+                DottedDivider()
+                if (onTones != null) {
+                    SettingsRow(stringResource(R.string.cc_tones), onClick = onTones)
+                    DottedDivider()
+                }
+            }
             appSettings?.let { content ->
                 content()
-                Spacer(Modifier.height(32.dp))
-                SettingsSection(stringResource(R.string.settings_section_app)) // a heading only when there is another group
                 DottedDivider()
             }
             // The one switch first, then rows that open screens, so the list reads as one block of chevrons.
-            SettingsSwitchRow(stringResource(R.string.settings_vibration), checked = vibration, onCheckedChange = onVibrationChange)
-            DottedDivider()
+            if (sound == null) {
+                SettingsSwitchRow(stringResource(R.string.settings_vibration), checked = vibration, onCheckedChange = onVibrationChange)
+                DottedDivider()
+            }
             SettingsRow(stringResource(R.string.settings_language), onClick = onLanguage, value = languageName)
             DottedDivider()
             SettingsRow(stringResource(R.string.settings_about), onClick = onAbout)
@@ -124,11 +138,13 @@ fun SettingsRow(
     onClick: () -> Unit,
     @DrawableRes chevron: Int = R.drawable.ic_chevron_right,
     value: String? = null,
+    enabled: Boolean = true,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick, role = Role.Button, interactionSource = null, indication = null)
+            .then(if (enabled) Modifier.clickable(onClick = onClick, role = Role.Button, interactionSource = null, indication = null)
+                else Modifier.clearAndSetSemantics { contentDescription = listOfNotNull(label, value).joinToString(", ") })
             .heightIn(min = ListRowHeight).padding(end = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -143,7 +159,9 @@ fun SettingsRow(
                 modifier = Modifier.padding(start = 12.dp, end = 4.dp).widthIn(max = 170.dp),
             )
         }
-        Icon(painterResource(chevron), contentDescription = null, modifier = Modifier.size(28.dp), tint = MaterialTheme.colorScheme.onSurface)
+        // A read-only row has no chevron: nothing opens from it.
+        if (enabled) Icon(painterResource(chevron), contentDescription = null, modifier = Modifier.size(28.dp), tint = MaterialTheme.colorScheme.onSurface)
+        else Spacer(Modifier.size(28.dp))
     }
 }
 

@@ -5,11 +5,96 @@ This lists expected checks. Execution evidence is separate.
 
 | ID | Expected behavior | Layer | Check |
 |---|---|---|---|
+| app.about | Language, About, contact and Tip Jar sit in the agreed places with the final data; with no e-mail app the address is copied instead of crashing. | jvm | AudioTest.contactIsConfiguredAndOptional |
+| app.accessibility | Both clocks, time choice, keyboard, pause, undo and sound preview expose role, state and a sensible focus order; changing digits is not announced. | manual | human review |
 | app.bootstrap | ChessClock uses dev.dkarski.chessclock with separate debug and test packages. | jvm | ProjectTest.ChessClock has a separate test install |
 | app.catalog | The catalog exposes ChessClock project checks by stable ID. | jvm | ProjectTest.project checks are discoverable by ID |
+| app.icon | The adaptive icon uses the framed ChessClock face and a separate matching frameless monochrome layer. | jvm | ProjectTest.launcher and monochrome share the clock face |
+| app.languages | Every language of the full Ink Apps offer has all clock and shared texts with the same placeholders as the English source. | jvm | LanguagesTest.everyOfferedLanguageHasEveryClockAndSharedText |
+| app.privacy | The whole game and its saving work offline; external links follow a user action and the permissions and privacy text match the real data and dependencies. | jvm | AudioTest.manifestDeclaresNoPermissionsAndNoBackup |
+| audio.feedback | Sound and vibration are on at first and independent; the speaker changes only sound; accepted switches, warnings and the end give cues and a rejected touch does not. | jvm | AudioTest.acceptedEventsProduceCues |
+| audio.feedback | Sound and vibration are on at first and independent; the speaker changes only sound; accepted switches, warnings and the end give cues and a rejected touch does not. | jvm | AudioTest.fourCombinationsStayIndependent |
+| audio.feedback | Sound and vibration are on at first and independent; the speaker changes only sound; accepted switches, warnings and the end give cues and a rejected touch does not. | jvm | AudioTest.rejectedTouchesAndUndoAreSilent |
+| audio.preview | Wood and Falling are the defaults; a tap selects and plays a sample while sound is on, a repeat plays it again and muting takes effect at once. | jvm | AudioTest.defaultsAndFallbacks |
+| audio.preview | Wood and Falling are the defaults; a tap selects and plays a sample while sound is on, a repeat plays it again and muting takes effect at once. | jvm | AudioTest.sixSamplesMatchTheRecordedSources |
+| audio.save | The pinned Done saves the pair, Back drops the changes and reopening shows a valid saved choice. | jvm | AudioTest.savedPairRoundTripsForEveryChoice |
+| audio.warning | Five warning options work also on pause; the tone is distinct and a middle stage never sounds like the end of the game. | jvm | AudioTest.offThresholdAndStageChangeStaySilent |
+| audio.warning | Five warning options work also on pause; the tone is distinct and a middle stage never sounds like the end of the game. | jvm | AudioTest.thresholdChangesOnPauseButNotWhileRunning |
+| audio.warning | Five warning options work also on pause; the tone is distinct and a middle stage never sounds like the end of the game. | jvm | AudioTest.warningIsOnceAndNeverEndOrMove |
+| board.counter | The counter shows moves over the cumulative target in non-final stages, only the total in the last stage and reaches 396 with four thresholds. | jvm | IntegrationTest.counterShowsTargetThenOnlyTheTotal |
+| board.counter | The counter shows moves over the cumulative target in non-final stages, only the total in the last stage and reaches 396 with four thresholds. | jvm | IntegrationTest.fourThresholdsOfNinetyNineReach396 |
+| board.counter | The counter shows moves over the cumulative target in non-final stages, only the total in the last stage and reaches 396 with four thresholds. | jvm | IntegrationTest.sidesCountAndAdvanceIndependently |
+| board.delay | Simple Delay shows spare delay until spent whatever the move counter shows; other modes keep one counter. | jvm | BoardDigitsTest.otherModesKeepOneCounter |
+| board.delay | Simple Delay shows spare delay until spent whatever the move counter shows; other modes keep one counter. | jvm | BoardDigitsTest.simpleDelayShowsSpareDelayUntilSpent |
+| board.digits | 99:59, 100:00 and 181:00 fit both faces in full seconds without changing accounting. | jvm | BoardDigitsTest.asymmetricFacesShowTheirOwnLongTimes |
+| board.digits | 99:59, 100:00 and 181:00 fit both faces in full seconds without changing accounting. | jvm | BoardDigitsTest.threeDigitMinutesFitBothFaces |
+| board.fullscreen | Full screen keeps the bars hidden in every phase without moving the faces; a swipe from the screen edge is not a move. | jvm | BoardTest.edgeSwipeIsNotAMove |
+| board.highlight | Line, frame and inversion mark the side that is counting or resumes, also on pause; line is the default. | jvm | HighlightTest.lineIsTheDefaultAndThePausedSideIsMarked |
+| board.input | Only new pointer contacts trigger a move. | jvm | BoardTest.onlyDown |
+| board.interrupt | Interruptions freeze both clocks until explicit resume. | jvm | InterruptionTest.noAutomaticRestart |
+| board.play | Start, pass, pause and resume on the board. | jvm | BoardTest.play |
+| board.preview | Arrows cycle the style on a fixed marked face; confirm saves and Back discards the draft, also on re-entry. | jvm | HighlightTest.arrowsWrapAndNeverMoveTheMarker |
+| board.reset | Confirmed reset returns to readiness with the selected preset. | jvm | InterruptionTest.resetRestoresPreset |
+| board.time | Round positive fractions up and restore the selected time. | jvm | BoardTest.rounding |
+| board.undo | With undo on, the paused bar offers earlier moves without running the clock; turning it off keeps history. | jvm | IntegrationTest.undoStepsBackOverEarlierMovesWithoutRunningTheClock |
+| clock.boundary | Resolve period changes before simultaneous input and preserve elapsed time across periods. | jvm | RulesTest.exactContactAndLateRefresh |
+| clock.contacts | Only independent presses on the active clock switch turns. | jvm | ContactTest.independent |
+| clock.deadline | Contact time determines expiration even after a late refresh. | jvm | ContactTest.delayed |
+| clock.delay | Each move consumes its own delay before charging main time. | jvm | RulesTest.delayPerTurn |
+| clock.delaypause | Pausing preserves unused delay even with little main time left. | jvm | RulesTest.pauseWithinDelay |
+| clock.fischer | Both first moves include the Fischer increment, then one per move. | jvm | ClockTest.increment |
+| clock.history | History stops at move one and discards replaced moves and reset games. | jvm | HistoryTest.branchAndReset |
+| clock.moves | Each player keeps unused time across individual move thresholds. | jvm | RulesTest.countersUseOnlyApplicableTargets |
+| clock.moves | Each player keeps unused time across individual move thresholds. | jvm | RulesTest.independentThresholds |
+| clock.pause | Pause freezes the turn without awarding time. | jvm | ClockTest.interruption |
+| clock.period | At intermediate timeout both players receive their next allocation without changing turns. | jvm | RulesTest.carryBothSides |
+| clock.period | At intermediate timeout both players receive their next allocation without changing turns. | jvm | RulesTest.manualMoveTargetDoesNotAdvanceTimedStages |
+| clock.sides | Players have independent time and delay grants. | jvm | RulesTest.separateGrants |
+| clock.stagebonus | The next move gets the new increment once. | jvm | RulesTest.nextMoveBonus |
+| clock.start | First contact starts only the opponent. | jvm | ClockTest.start |
+| clock.threshold | Changing a paused threshold never retroactively warns or rearms a spent warning. | jvm | WarningTest.pausedChangeAndIncrement |
+| clock.tie | Equal timestamps form one decision. | jvm | ContactTest.simultaneous |
+| clock.undo | Paused undo restores both players and warning eligibility before the last move. | jvm | HistoryTest.rewindAcrossStage |
+| clock.undo | Paused undo restores both players and warning eligibility before the last move. | jvm | IntegrationTest.undoAcrossStageBoundaryForEveryModeAndTransition |
+| clock.warning | Each eligible side warns once on a downward crossing. | jvm | WarningTest.independentCrossings |
+| controls.asymmetry | Copy all stages and allow independent player allocations. | jvm | ControlsTest.splitAll |
+| controls.edit | Editing a number changes only the chosen field and stage on save. | jvm | ControlsTest.saveOnlyChosenField |
+| controls.identity | Match equally named custom controls across whole-side reversal. | jvm | ControlsTest.wholeReversalOnly |
+| controls.input | Zero is valid for seconds but not minutes or a required move count. | jvm | ControlsTest.digitEntry |
+| controls.keep | Keep the selection and deletions across restart. | jvm | ControlsTest.legacyTimedTargetsMergeWithoutLosingSelection |
+| controls.keep | Keep the selection and deletions across restart. | jvm | ControlsTest.newlyBuiltInTimesRemainEditableWhenMigratingCustomEntries |
+| controls.keep | Keep the selection and deletions across restart. | jvm | ControlsTest.restart |
+| controls.library | Start with four fixed categories, select 5+0 and keep custom copies separate. | jvm | ControlsTest.defaultsAndSelection |
+| controls.limits | Allow up to five stages and require 1–99 moves only for move-based transitions. | jvm | ControlsTest.moveBounds |
+| controls.list | Show custom controls first and preserve All or switch to Custom on creation. | jvm | ControlsTest.customFirstAndViewAfterAdd |
+| controls.orientation | The first saved orientation determines each clock face. | jvm | ControlsTest.retainFaces |
+| controls.presets | Share immutable simple and tournament templates with the time editor. | jvm | ControlsTest.templatesRoundTripWithoutChangingBuiltIns |
+| controls.range | Keep out-of-range digits visible and disable saving that value. | jvm | ControlsTest.limits |
+| controls.remove | Only custom entries can be edited and removed. Removing the active entry restores 5+0. | jvm | ControlsTest.onlyCustomCanBeManaged |
+| controls.stages | Only non-final move-based stages have a move limit. | jvm | ControlsTest.finalStage |
+| controls.stages | Only non-final move-based stages have a move limit. | jvm | ControlsTest.removingPeriodsKeepsOutgoingThresholdsAndClearsTheNewLast |
+| controls.summary | Use a compact title and optional subtitle with time, sides or stage count based on the entry. | jvm | ControlsTest.compactSummary |
+| controls.summary | Use a compact title and optional subtitle with time, sides or stage count based on the entry. | jvm | ControlsTest.simpleSummary |
+| controls.symmetric | Restore original times while preserving structural edits. | jvm | ControlsTest.restoreOriginal |
+| controls.transition | Retain the transition method and locate invalid fields. | jvm | ControlsTest.stagesPersist |
+| controls.transition | Retain the transition method and locate invalid fields. | jvm | ControlsTest.switchBothWaysAndReopen |
 | language.search | Clear resets the filter. Back closes search. Selecting a result returns to Settings and clears search for the next visit. | system | search |
 | navigation.home | Back from Settings returns home. Back from home leaves the app. | jvm | NavigationTest.home leaves the app and settings returns home |
 | navigation.settings | Back from Language and About returns to Settings. | jvm | NavigationTest.settings screens return to settings |
 | navigation.settings | Back from Language and About returns to Settings. | system | smoke |
+| session.clear | Reset, replacement and undo cannot resurrect discarded moves. | jvm | SessionTest.replaceAndClear |
+| session.crash | Only a complete committed checkpoint can be restored after interruption. | jvm | SessionTest.checkpointCost |
+| session.crash | Only a complete committed checkpoint can be restored after interruption. | jvm | SessionTest.interruptedAndCorrupted |
+| session.journey | After a stage change and restart a move can be undone, the warning state is recovered and the repeated move gets no double bonus. | jvm | JourneyTest.undoAfterStageAndRestartRepeatsTheMoveWithoutDoubleBonus |
+| session.restore | Restart restores a paused match including history and warning state without offline time. | jvm | IntegrationTest.historySurvivesRestartAndStillUndoesAcrossStages |
+| session.restore | Restart restores a paused match including history and warning state without offline time. | jvm | SessionTest.restartedBeforePreviousUptime |
+| session.restore | Restart restores a paused match including history and warning state without offline time. | jvm | SessionTest.timedSessionKeepsActualCountsWithoutTargets |
+| session.upgrade | Own entries, removals, selection, language, preferences, pause and history survive an update between compatible builds; v1 migration restores protected factory entries. | jvm | JourneyTest.removedEntriesStayRemovedAndV1FactoryEntriesComeBackProtected |
+| session.upgrade | Own entries, removals, selection, language, preferences, pause and history survive an update between compatible builds; v1 migration restores protected factory entries. | system | upgrade |
+| settings.game | The bar and Settings open the same time choice; on pause time control and mode are read-only and other preferences keep the paused game. | jvm | GameOptionsTest.pausedGameSurvivesPreferenceChanges |
+| settings.mode | The global mode covers both sides, zero seconds mean Standard and the mode is locked once a game starts. | jvm | GameOptionsTest.modeAppliesToBothSidesAndKeepsDigits |
+| settings.mode | The global mode covers both sides, zero seconds mean Standard and the mode is locked once a game starts. | jvm | GameOptionsTest.modeChangesOnlyBeforeStartOrAfterEnd |
+| settings.mode | The global mode covers both sides, zero seconds mean Standard and the mode is locked once a game starts. | jvm | IntegrationTest.asymmetricAllocationsFollowTheirOwnSideInEveryMode |
+| settings.persistence | Preferences and the game mode survive restart, language change and returning from submenus. | jvm | GameOptionsTest.gameKeepsItsModeAcrossRestartAndReset |
 | settings.readability | Settings labels are legible in every theme offered by the app on the target panel. | manual | human review |
 | support.qr | The support QR code decodes to the configured URL. | jvm | SupportQrTest.QR decodes to the exact configured URL |

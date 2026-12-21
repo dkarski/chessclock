@@ -9,3 +9,7 @@ resources; added local support QR encoding and template initialization checks.
 
 Third-party library and font attributions and license texts are available
 in Settings > About. Third-party material retains its original license.
+
+ChessClock sounds (app/src/main/res/raw/{wood,tick,felt,knock,flag,pair,warn}.wav) are synthesized
+by scripts/clock_sounds.py (filtered noise and sine bursts). They contain no recorded or third-party
+material; Copyright 2026 Daniel Karski, Apache License, Version 2.0.
