@@ -306,14 +306,36 @@ internal fun Face(clock: Clock, now: Long, i: Int, counter: String?, pending: St
     BoxWithConstraints(face, contentAlignment = Alignment.Center) {
         val size = minOf(maxWidth * digitWidthFraction(time.length), maxHeight * .54f)
         val font = with(androidx.compose.ui.platform.LocalDensity.current) { size.toSp() }
-        androidx.compose.material3.Text(time, color = ink, fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Bold, fontSize = font, lineHeight = font, maxLines = 1)
+        Row(Modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.Top) {
+            var baseline by remember { mutableStateOf(Float.NaN) }
+            for (c in time) {
+                if (c == ':') RaisedColon(size, baseline, ink)
+                else androidx.compose.material3.Text(c.toString(), color = ink, fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Bold, fontSize = font, lineHeight = font, maxLines = 1,
+                    onTextLayout = { baseline = it.getLineBaseline(0) })
+            }
+        }
         if (counter != null) TextMMD(counter, color = ink, fontSize = 18.sp,
             modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = 8.dp, end = 16.dp))
         if (pending != null) TextMMD(pending, color = ink, fontSize = 18.sp,
             modifier = Modifier.align(Alignment.BottomStart).padding(bottom = 8.dp, start = 16.dp))
         if (flagged) TextMMD("⚑", color = ink, fontSize = 24.sp,
             modifier = Modifier.align(Alignment.TopCenter).padding(top = 29.dp))
+    }
+}
+
+/**
+ * The font's colon sits low because it is drawn for lowercase text. As in the launcher icon, the two dots are centred on
+ * the digits instead: digits are about .714 em tall, dots are .18 of that and sit .224 of it above and below the middle.
+ */
+@Composable
+private fun RaisedColon(size: androidx.compose.ui.unit.Dp, baseline: Float, ink: Color) {
+    val em = with(androidx.compose.ui.platform.LocalDensity.current) { size.toPx() }
+    Canvas(Modifier.width(size * .6f).fillMaxHeight()) {
+        val digit = .714f * em
+        val middle = if (baseline.isNaN()) this.size.height / 2 else baseline - digit / 2
+        for (sign in listOf(-1f, 1f))
+            drawCircle(ink, radius = .09f * digit, center = Offset(this.size.width / 2, middle + sign * .224f * digit))
     }
 }
 
